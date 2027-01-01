@@ -16,6 +16,7 @@ class AppModel(
     val credentials: SecureCredentialStore,
     private val scope: CoroutineScope
 ) {
+    val iconStore = AppIconStore(scope)
     private var connectionRevision by mutableIntStateOf(0)
     private var environmentsLoadToken = UUID.randomUUID().toString()
     private var profileRefreshJob: Job? = null

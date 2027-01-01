@@ -140,4 +140,35 @@ class DockhandCoreTests {
         assertTrue(paused.canPerform(ContainerAction.UNPAUSE))
         assertFalse(paused.canOpenShell)
     }
+
+    @Test
+    fun selfhstIconMatcherResolution() {
+        val manifest = setOf(
+            "bazarr",
+            "audiobookshelf",
+            "postgresql",
+            "plex",
+            "the-lounge",
+            "hawser",
+            "victoriametrics",
+            "apache-superset",
+            "home-assistant"
+        )
+        val matcher = SelfhstIconMatcher(manifest)
+
+        assertEquals("bazarr", matcher.match("lscr.io/linuxserver/bazarr:latest", "bazarr"))
+        assertEquals("postgresql", matcher.match("postgres:16-alpine", "immich_postgres"))
+        assertEquals("audiobookshelf", matcher.match("ghcr.io/advplyr/audiobookshelf:latest", "audiobookshelf"))
+        assertEquals("the-lounge", matcher.match("ghcr.io/thelounge/thelounge:latest", "thelounge"))
+        assertEquals("hawser", matcher.match("ghcr.io/finsys/hawser:latest", "hawser"))
+        assertEquals("plex", matcher.match("plexinc/pms-docker:latest", "plex"))
+        assertEquals("victoriametrics", matcher.match("victoriametrics/vmalert:latest", "alerts"))
+        assertEquals("apache-superset", matcher.match("apache/superset:latest", "bi"))
+        assertEquals("bazarr", matcher.match("sha256:abcdef123456", "/bazarr-1"))
+        assertNull(matcher.match("custom/unknown-app:latest", "random-web"))
+        assertTrue(SelfhstIconMatcher.isDockhandImage("ghcr.io/finsys/dockhand:latest"))
+        assertTrue(SelfhstIconMatcher.isDockhandImage("fnsys/dockhand:v1.0.62"))
+        assertEquals("plex", SelfhstIconMatcher.parseSelfhstOverride("selfhst:plex"))
+        assertTrue(SelfhstIconMatcher.isCustomIconOverride("custom:container"))
+    }
 }

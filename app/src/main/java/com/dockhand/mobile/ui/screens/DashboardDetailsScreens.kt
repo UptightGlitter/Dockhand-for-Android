@@ -163,10 +163,17 @@ fun DashboardUpdatesDetailScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                DockContainerIcon(
+                                    image = update.currentImage,
+                                    name = update.containerName,
+                                    appModel = appModel,
+                                    size = 28.dp
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     DockText(update.containerName, style = DockTypography.Headline)
                                     DockText(update.currentImage, style = DockTypography.Footnote, maxLines = 2)
                                     val stackNames = store.stackNames(update.containerId)

@@ -211,10 +211,11 @@ fun StacksScreen(
                     }
                     else -> {
                         filteredStacks.forEachIndexed { idx, stack ->
-                            if (idx > 0) DockHairlineDivider(startIndent = 14.dp)
+                            if (idx > 0) DockHairlineDivider(startIndent = 52.dp)
                             StackRow(
                                 stack = stack,
                                 tags = store.tags.visible(stack),
+                                appModel = appModel,
                                 onClick = { onSelectStack(stack) }
                             )
                         }
@@ -347,8 +348,13 @@ fun StacksScreen(
 private fun StackRow(
     stack: StackSummary,
     tags: List<StackTag>,
+    appModel: AppModel,
     onClick: () -> Unit
 ) {
+    val primaryContainer = stack.containerDetails.firstOrNull {
+        it.name.equals(stack.name, ignoreCase = true) || it.service.equals(stack.name, ignoreCase = true)
+    } ?: stack.containerDetails.firstOrNull()
+
     DockClickableSurface(
         onClick = onClick,
         shape = RoundedCornerShape(0.dp),
@@ -357,14 +363,21 @@ private fun StackRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            DockContainerIcon(
+                image = primaryContainer?.image.orEmpty(),
+                name = stack.name,
+                appModel = appModel,
+                size = 30.dp
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     DockText(
                         text = stack.name,
-                        style = DockTypography.Headline.copy(fontSize = 16.5.sp),
+                        style = DockTypography.Headline.copy(fontSize = 15.5.sp),
                         maxLines = 1,
                         modifier = Modifier.weight(1f)
                     )

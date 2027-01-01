@@ -409,7 +409,17 @@ private fun StackServiceCard(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            DockContainerIcon(
+                image = container.image,
+                name = container.name,
+                appModel = appModel,
+                size = 28.dp
+            )
             Column(modifier = Modifier.weight(1f)) {
                 DockText(container.name, style = DockTypography.Headline)
                 if (container.service.isNotEmpty()) {

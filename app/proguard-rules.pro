@@ -30,3 +30,7 @@
 -dontwarn org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement
 -dontwarn javax.annotation.**
 -dontwarn com.google.errorprone.annotations.**
+
+# Preserve AndroidSVG for rendering selfh.st SVG icons
+-keep class com.caverock.androidsvg.** { *; }
+-dontwarn com.caverock.androidsvg.**

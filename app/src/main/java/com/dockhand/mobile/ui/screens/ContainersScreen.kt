@@ -168,10 +168,11 @@ fun ContainersScreen(
                     }
                     else -> {
                         filteredContainers.forEachIndexed { idx, container ->
-                            if (idx > 0) DockHairlineDivider(startIndent = 14.dp)
+                            if (idx > 0) DockHairlineDivider(startIndent = 52.dp)
                             ContainerRow(
                                 container = container,
                                 hasUpdate = store.pendingUpdate(container) != null,
+                                appModel = appModel,
                                 onClick = { onSelectContainer(container) }
                             )
                         }
@@ -246,6 +247,7 @@ private fun nilOrNull(): Any? = null
 private fun ContainerRow(
     container: DockhandContainer,
     hasUpdate: Boolean,
+    appModel: AppModel,
     onClick: () -> Unit
 ) {
     DockClickableSurface(
@@ -256,14 +258,21 @@ private fun ContainerRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            DockContainerIcon(
+                image = container.image,
+                name = container.name,
+                appModel = appModel,
+                size = 30.dp
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                     DockText(
                         text = container.name,
-                        style = DockTypography.Headline.copy(fontSize = 16.5.sp),
+                        style = DockTypography.Headline.copy(fontSize = 15.5.sp),
                         maxLines = 1,
                         modifier = Modifier.weight(1f)
                     )
@@ -272,7 +281,7 @@ private fun ContainerRow(
                         val isRunning = container.state.normalizedDockhandState == "running"
                         DockText(
                             text = container.state.dockhandStateLabel.uppercase(),
-                            style = DockTypography.Caption.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp),
+                            style = DockTypography.Caption.copy(fontWeight = FontWeight.Bold, fontSize = 11.5.sp),
                             color = if (isRunning) DockColors.Green else DockColors.TextSecondary
                         )
                         if (hasUpdate) {
@@ -364,11 +373,23 @@ fun ContainerDetailScreen(
         ) {
             // Hero card
             DockCard {
-                DockText(liveContainer.name, style = DockTypography.Title2)
-                Spacer(Modifier.height(4.dp))
-                DockText(liveContainer.image, style = DockTypography.Subheadline, color = DockColors.TextSecondary)
-                Spacer(Modifier.height(6.dp))
-                DockText(liveContainer.status, style = DockTypography.Subheadline)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    DockContainerIcon(
+                        image = liveContainer.image,
+                        name = liveContainer.name,
+                        appModel = appModel,
+                        size = 42.dp
+                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        DockText(liveContainer.name, style = DockTypography.Title2)
+                        DockText(liveContainer.image, style = DockTypography.Subheadline, color = DockColors.TextSecondary)
+                        DockText(liveContainer.status, style = DockTypography.Subheadline)
+                    }
+                }
             }
 
             if (!isCurrentScope) {

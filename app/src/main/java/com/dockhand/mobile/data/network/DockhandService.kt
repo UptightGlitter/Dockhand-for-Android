@@ -1369,6 +1369,98 @@ class DockhandService(
         return el
     }
 
+    // MARK: - Container & Stack Icons (selfh.st + custom overrides)
+
+    suspend fun fetchSelfhstManifest(): Set<String> {
+        val (code, body) = requestJsonText("/api/icons/selfhst-manifest")
+        if (code !in 200..299 || body.isBlank()) return emptySet()
+        val arr = runCatching { json.parseToJsonElement(body).jsonArray }.getOrNull() ?: return emptySet()
+        val refs = HashSet<String>(arr.size)
+        for (el in arr) {
+            val o = runCatching { el.jsonObject }.getOrNull() ?: continue
+            val ref = o.strVal("Reference")?.lowercase() ?: continue
+            val hasAsset = o.strVal("SVG").equals("Yes", ignoreCase = true) ||
+                o.strVal("WebP").equals("Yes", ignoreCase = true) ||
+                o.strVal("PNG").equals("Yes", ignoreCase = true)
+            if (hasAsset) refs.add(ref)
+        }
+        return refs
+    }
+
+    suspend fun fetchSelfhstIconsBatch(refs: List<String>): Map<String, String> {
+        if (refs.isEmpty()) return emptyMap()
+        val payload = buildJsonObject {
+            putJsonArray("refs") {
+                refs.distinct().take(200).forEach { add(it) }
+            }
+        }.toString()
+        val (code, body) = requestJsonText(
+            path = "/api/icons/selfhst/batch",
+            method = "POST",
+            bodyJson = payload
+        )
+        if (code !in 200..299 || body.isBlank()) return emptyMap()
+        val iconsObj = runCatching {
+            json.parseToJsonElement(body).jsonObject["icons"]?.jsonObject
+        }.getOrNull() ?: return emptyMap()
+        return buildMap {
+            for ((k, v) in iconsObj) {
+                val uri = runCatching { v.jsonPrimitive.contentOrNull }.getOrNull()
+                if (!uri.isNullOrBlank()) put(k.lowercase(), uri)
+            }
+        }
+    }
+
+    suspend fun fetchContainerIconOverrides(environmentId: Int): Map<String, String> {
+        val (code, body) = requestJsonText("/api/container-icons", environmentId = environmentId)
+        if (code !in 200..299 || body.isBlank()) return emptyMap()
+        val obj = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull() ?: return emptyMap()
+        return buildMap {
+            for ((k, v) in obj) {
+                val value = runCatching { v.jsonPrimitive.contentOrNull?.trim() }.getOrNull()
+                if (!value.isNullOrBlank()) put(k, value)
+            }
+        }
+    }
+
+    suspend fun fetchRawIconBytes(path: String, environmentId: Int? = null): Pair<String, ByteArray>? {
+        val url = buildUrl(path, environmentId = environmentId)
+        val req = Request.Builder()
+            .url(url)
+            .get()
+            .header("Accept", "image/*,*/*")
+            .authorize()
+            .build()
+        var currentRequest = req
+        var redirects = 0
+        while (true) {
+            val response = executeCall(client.newCall(currentRequest))
+            var nextRequest: Request? = null
+            var result: Pair<String, ByteArray>? = null
+            response.use { res ->
+                if (res.code in 300..399) {
+                    val loc = res.header("Location")
+                    val resolved = loc?.let { currentRequest.url.resolve(it) }
+                    if (resolved != null && DockhandRedirectPolicy.allows(currentRequest.url, resolved) && redirects < 5) {
+                        redirects++
+                        nextRequest = currentRequest.newBuilder().url(resolved).build()
+                    }
+                } else if (res.code in 200..299) {
+                    val contentType = res.header("Content-Type")?.substringBefore(';')?.trim()?.lowercase().orEmpty()
+                    val bytes = withContext(Dispatchers.IO) { res.body?.bytes() }
+                    if (bytes != null && bytes.isNotEmpty()) {
+                        result = contentType to bytes
+                    }
+                }
+            }
+            if (nextRequest != null) {
+                currentRequest = nextRequest!!
+                continue
+            }
+            return result
+        }
+    }
+
     // MARK: - JSON helper extensions
 
     private fun JsonObject.strVal(key: String): String? {
