@@ -214,6 +214,7 @@ fun StackDetailScreen(
                             style = DockTypography.Footnote
                         )
                     }
+                    Spacer(Modifier.width(12.dp))
                     if (isLoadingDoc) {
                         DockSpinner(size = 18.dp)
                     } else {

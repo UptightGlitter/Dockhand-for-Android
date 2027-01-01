@@ -217,12 +217,12 @@ fun DockPillButton(
         shape = RoundedCornerShape(10.dp),
         backgroundColor = backgroundColor,
         borderColor = borderColor,
-        modifier = modifier.height(44.dp)
+        modifier = modifier.defaultMinSize(minHeight = 42.dp)
     ) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 14.dp),
+                .align(Alignment.Center)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -703,10 +703,18 @@ fun DockConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val parentNavBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val parentStatusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
+        val dialogNavBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val dialogStatusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val safeNavBottom = maxOf(parentNavBottom, dialogNavBottom)
+        val safeStatusTop = maxOf(parentStatusTop, dialogStatusTop)
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -716,6 +724,7 @@ fun DockConfirmDialog(
                     indication = null,
                     onClick = onDismiss
                 )
+                .padding(top = safeStatusTop, bottom = safeNavBottom)
                 .padding(horizontal = 24.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -773,22 +782,30 @@ fun DockSheetDialog(
     onTrailing: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val parentNavBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val parentStatusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
+        val dialogNavBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val dialogStatusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val dialogImeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+        val safeStatusTop = maxOf(parentStatusTop, dialogStatusTop)
+        val safeBottom = maxOf(parentNavBottom, dialogNavBottom, dialogImeBottom)
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(DockColors.Background)
-                .navigationBarsPadding()
-                .imePadding()
+                .padding(bottom = safeBottom)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(DockColors.TopBarSurface)
-                    .statusBarsPadding()
+                    .padding(top = safeStatusTop)
             ) {
                 Row(
                     modifier = Modifier
@@ -862,14 +879,27 @@ fun DockActionMenuSheet(
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    // Capture reliable system bar insets from the Activity window before entering Dialog,
+    // since edge-to-edge Dialog windows on some OEMs (e.g. Samsung One UI) report 0 navBar insets.
+    val parentNavBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val parentStatusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
+        val dialogNavBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val dialogStatusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val dialogImeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+        val safeNavBottom = maxOf(parentNavBottom, dialogNavBottom)
+        val safeStatusTop = maxOf(parentStatusTop, dialogStatusTop)
+        val safeBottom = maxOf(safeNavBottom, dialogImeBottom)
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.65f))
+                .padding(top = safeStatusTop + 24.dp)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -881,7 +911,7 @@ fun DockActionMenuSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 540.dp)
+                    .heightIn(max = 560.dp)
                     .clip(shape)
                     .background(DockColors.CardSurfaceElevated)
                     .border(1.dp, DockColors.HairlineStrong, shape)
@@ -889,8 +919,7 @@ fun DockActionMenuSheet(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
                     ) {}
-                    .navigationBarsPadding()
-                    .padding(bottom = 12.dp)
+                    .padding(bottom = safeBottom + 12.dp)
             ) {
                 Box(
                     modifier = Modifier
