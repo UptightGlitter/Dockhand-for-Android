@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -35,10 +34,10 @@ fun EnvironmentHeaderBar(
 
     DockCard(
         modifier = modifier,
-        cornerRadius = 22.dp,
+        cornerRadius = 12.dp,
         backgroundColor = DockColors.CardSurface,
         borderColor = DockColors.Hairline,
-        contentPadding = PaddingValues(14.dp)
+        contentPadding = PaddingValues(12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -49,7 +48,7 @@ fun EnvironmentHeaderBar(
             DockClickableSurface(
                 onClick = { if (canPickServer) showServerMenu = true },
                 enabled = canPickServer,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(8.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 Row(
@@ -61,14 +60,14 @@ fun EnvironmentHeaderBar(
                     Column(modifier = Modifier.weight(1f, fill = false)) {
                         DockText(
                             text = appModel.selectedProfileName,
-                            style = DockTypography.Headline.copy(fontSize = 15.sp),
+                            style = DockTypography.Headline.copy(fontSize = 14.5.sp),
                             maxLines = 1
                         )
                         val host = DockhandServerAddress.hostOf(appModel.normalizedBaseUrl)
                         if (!host.isNullOrBlank()) {
                             DockText(
                                 text = host,
-                                style = DockTypography.MonoSmall.copy(fontSize = 12.sp),
+                                style = DockTypography.MonoSmall.copy(fontSize = 11.5.sp),
                                 color = DockColors.TextSecondary,
                                 maxLines = 1
                             )
@@ -83,20 +82,21 @@ fun EnvironmentHeaderBar(
             DockClickableSurface(
                 onClick = { if (appModel.environments.isNotEmpty()) showEnvMenu = true },
                 enabled = appModel.environments.isNotEmpty(),
-                shape = CircleShape,
-                backgroundColor = DockColors.Blue,
+                shape = RoundedCornerShape(9.dp),
+                backgroundColor = DockColors.BlueDeep,
+                borderColor = DockColors.Blue,
                 modifier = Modifier
-                    .widthIn(min = 140.dp, max = 210.dp)
-                    .height(42.dp)
+                    .widthIn(min = 132.dp, max = 200.dp)
+                    .height(36.dp)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 14.dp),
+                        .padding(horizontal = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    DockIcon(Icons.Rounded.Public, tint = Color.White, size = 17.dp)
+                    DockIcon(Icons.Rounded.Public, tint = Color.White, size = 15.dp)
                     DockText(
                         text = if (appModel.isLoadingEnvironments && appModel.environments.isEmpty()) {
                             "Loading…"
@@ -109,9 +109,9 @@ fun EnvironmentHeaderBar(
                         modifier = Modifier.weight(1f)
                     )
                     if (appModel.isLoadingEnvironments) {
-                        DockSpinner(size = 14.dp, color = Color.White)
+                        DockSpinner(size = 13.dp, color = Color.White)
                     } else {
-                        DockIcon(Icons.Rounded.KeyboardArrowDown, tint = Color.White, size = 18.dp)
+                        DockIcon(Icons.Rounded.KeyboardArrowDown, tint = Color.White, size = 17.dp)
                     }
                 }
             }
@@ -119,34 +119,35 @@ fun EnvironmentHeaderBar(
 
         val env = appModel.selectedEnvironment
         if (env != null) {
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(9.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val health = appModel.lastHealthStatus?.uppercase()
                 if (!health.isNullOrBlank()) {
                     val isOk = health == "OK"
+                    val badgeShape = RoundedCornerShape(6.dp)
                     Row(
                         modifier = Modifier
-                            .clip(CircleShape)
-                            .background(DockColors.InnerSurface)
-                            .border(1.dp, DockColors.Hairline, CircleShape)
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                            .clip(badgeShape)
+                            .background(if (isOk) DockColors.GreenTintBg else DockColors.InnerSurface)
+                            .border(1.dp, if (isOk) DockColors.Green.copy(alpha = 0.25f) else DockColors.Hairline, badgeShape)
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         DockIcon(
                             Icons.Rounded.MonitorHeart,
                             tint = if (isOk) DockColors.Green else DockColors.TextSecondary,
-                            size = 14.dp
+                            size = 13.dp
                         )
                         DockText(
                             text = health,
-                            style = DockTypography.Caption.copy(fontWeight = FontWeight.SemiBold),
+                            style = DockTypography.Caption2,
                             color = if (isOk) DockColors.Green else DockColors.TextSecondary,
                             maxLines = 1
                         )
@@ -154,17 +155,18 @@ fun EnvironmentHeaderBar(
                 }
 
                 env.metadataChips.forEach { chip ->
+                    val chipShape = RoundedCornerShape(6.dp)
                     Box(
                         modifier = Modifier
-                            .clip(CircleShape)
+                            .clip(chipShape)
                             .background(DockColors.InnerSurface)
-                            .border(1.dp, DockColors.Hairline, CircleShape)
-                            .padding(horizontal = 11.dp, vertical = 6.dp)
+                            .border(1.dp, DockColors.Hairline, chipShape)
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         DockText(
                             text = chip,
-                            style = DockTypography.Caption,
-                            color = DockColors.TextPrimary.copy(alpha = 0.88f),
+                            style = DockTypography.MonoSmall.copy(fontSize = 11.5.sp),
+                            color = DockColors.TextSecondary,
                             maxLines = 1
                         )
                     }
@@ -174,7 +176,7 @@ fun EnvironmentHeaderBar(
 
         val err = appModel.environmentError
         if (!err.isNullOrBlank()) {
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             DockText(
                 text = err,
                 style = DockTypography.Footnote,
@@ -189,7 +191,7 @@ fun EnvironmentHeaderBar(
             onDismiss = { showEnvMenu = false }
         ) {
             appModel.environments.forEachIndexed { index, environment ->
-                if (index > 0) DockHairlineDivider(startIndent = 18.dp)
+                if (index > 0) DockHairlineDivider(startIndent = 16.dp)
                 DockMenuItem(
                     title = environment.name,
                     subtitle = environment.metadataChips.firstOrNull(),
@@ -210,7 +212,7 @@ fun EnvironmentHeaderBar(
             onDismiss = { showServerMenu = false }
         ) {
             appModel.serverProfiles.forEachIndexed { index, profile ->
-                if (index > 0) DockHairlineDivider(startIndent = 18.dp)
+                if (index > 0) DockHairlineDivider(startIndent = 16.dp)
                 DockMenuItem(
                     title = profile.name,
                     subtitle = profile.baseURL,

@@ -9,6 +9,7 @@ import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -102,122 +103,130 @@ fun DockhandRootScreen(
             .fillMaxSize()
             .background(DockColors.Background)
     ) {
-        if (topDetail != null) {
-            when (topDetail) {
-                DetailRoute.Updates -> DashboardUpdatesDetailScreen(appModel, onBack = { pop() })
-                DetailRoute.Volumes -> DashboardVolumesDetailScreen(appModel, onBack = { pop() })
-                DetailRoute.Networks -> DashboardNetworksDetailScreen(appModel, onBack = { pop() })
-                DetailRoute.Events -> DashboardEventsDetailScreen(appModel, onBack = { pop() })
-                DetailRoute.Backups -> BackupsScreen(appModel, backupsStore, onBack = { pop() })
-                is DetailRoute.ContainerDetail -> ContainerDetailScreen(
-                    initialContainer = topDetail.container,
-                    scopeSnapshot = topDetail.scope,
-                    appModel = appModel,
-                    store = containersStore,
-                    onBack = { pop() },
-                    onOpenLogs = { id, name -> push(DetailRoute.ContainerLogs(id, name, topDetail.scope)) },
-                    onOpenShell = { id, name -> push(DetailRoute.ContainerShell(id, name, topDetail.scope)) }
-                )
-                is DetailRoute.StackDetail -> StackDetailScreen(
-                    initialStack = topDetail.stack,
-                    scopeSnapshot = topDetail.scope,
-                    appModel = appModel,
-                    store = stacksStore,
-                    appLock = appLock,
-                    onBack = { pop() },
-                    onOpenLogs = { id, name -> push(DetailRoute.ContainerLogs(id, name, topDetail.scope)) },
-                    onOpenShell = { id, name -> push(DetailRoute.ContainerShell(id, name, topDetail.scope)) }
-                )
-                is DetailRoute.ImageDetail -> ImageDetailScreen(
-                    initialImage = topDetail.image,
-                    scopeSnapshot = topDetail.scope,
-                    appModel = appModel,
-                    store = imagesStore,
-                    appLock = appLock,
-                    onBack = { pop() }
-                )
-                is DetailRoute.ContainerLogs -> ContainerLogsScreen(
-                    containerId = topDetail.containerId,
-                    containerName = topDetail.containerName,
-                    scopeSnapshot = topDetail.scope,
-                    appModel = appModel,
-                    onBack = { pop() }
-                )
-                is DetailRoute.ContainerShell -> ContainerShellScreen(
-                    containerId = topDetail.containerId,
-                    containerName = topDetail.containerName,
-                    scopeSnapshot = topDetail.scope,
-                    appModel = appModel,
-                    appLock = appLock,
-                    onBack = { pop() }
-                )
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .clipToBounds()
+            ) {
+                if (topDetail != null) {
+                    when (topDetail) {
+                        DetailRoute.Updates -> DashboardUpdatesDetailScreen(appModel, onBack = { pop() })
+                        DetailRoute.Volumes -> DashboardVolumesDetailScreen(appModel, onBack = { pop() })
+                        DetailRoute.Networks -> DashboardNetworksDetailScreen(appModel, onBack = { pop() })
+                        DetailRoute.Events -> DashboardEventsDetailScreen(appModel, onBack = { pop() })
+                        DetailRoute.Backups -> BackupsScreen(appModel, backupsStore, onBack = { pop() })
+                        is DetailRoute.ContainerDetail -> ContainerDetailScreen(
+                            initialContainer = topDetail.container,
+                            scopeSnapshot = topDetail.scope,
+                            appModel = appModel,
+                            store = containersStore,
+                            onBack = { pop() },
+                            onOpenLogs = { id, name -> push(DetailRoute.ContainerLogs(id, name, topDetail.scope)) },
+                            onOpenShell = { id, name -> push(DetailRoute.ContainerShell(id, name, topDetail.scope)) }
+                        )
+                        is DetailRoute.StackDetail -> StackDetailScreen(
+                            initialStack = topDetail.stack,
+                            scopeSnapshot = topDetail.scope,
+                            appModel = appModel,
+                            store = stacksStore,
+                            appLock = appLock,
+                            onBack = { pop() },
+                            onOpenLogs = { id, name -> push(DetailRoute.ContainerLogs(id, name, topDetail.scope)) },
+                            onOpenShell = { id, name -> push(DetailRoute.ContainerShell(id, name, topDetail.scope)) }
+                        )
+                        is DetailRoute.ImageDetail -> ImageDetailScreen(
+                            initialImage = topDetail.image,
+                            scopeSnapshot = topDetail.scope,
+                            appModel = appModel,
+                            store = imagesStore,
+                            appLock = appLock,
+                            onBack = { pop() }
+                        )
+                        is DetailRoute.ContainerLogs -> ContainerLogsScreen(
+                            containerId = topDetail.containerId,
+                            containerName = topDetail.containerName,
+                            scopeSnapshot = topDetail.scope,
+                            appModel = appModel,
+                            onBack = { pop() }
+                        )
+                        is DetailRoute.ContainerShell -> ContainerShellScreen(
+                            containerId = topDetail.containerId,
+                            containerName = topDetail.containerName,
+                            scopeSnapshot = topDetail.scope,
+                            appModel = appModel,
+                            appLock = appLock,
+                            onBack = { pop() }
+                        )
+                    }
+                } else {
+                    when (selectedTab) {
+                        DockhandTab.DASHBOARD -> DashboardScreen(
+                            appModel = appModel,
+                            store = dashboardStore,
+                            backupsStore = backupsStore,
+                            onOpenSettings = { selectedTab = DockhandTab.SETTINGS },
+                            onOpenContainers = { filter ->
+                                requestedContainerFilter = filter
+                                containerFilterRevision++
+                                tabStacks[DockhandTab.CONTAINERS] = emptyList()
+                                selectedTab = DockhandTab.CONTAINERS
+                            },
+                            onOpenStacks = { selectedTab = DockhandTab.STACKS },
+                            onOpenImages = { selectedTab = DockhandTab.IMAGES },
+                            onOpenUpdates = { push(DetailRoute.Updates) },
+                            onOpenVolumes = { push(DetailRoute.Volumes) },
+                            onOpenNetworks = { push(DetailRoute.Networks) },
+                            onOpenEvents = { push(DetailRoute.Events) },
+                            onOpenBackups = { push(DetailRoute.Backups) }
+                        )
+                        DockhandTab.CONTAINERS -> ContainersScreen(
+                            appModel = appModel,
+                            store = containersStore,
+                            requestedFilter = requestedContainerFilter,
+                            filterRevision = containerFilterRevision,
+                            onSelectContainer = { container ->
+                                push(DetailRoute.ContainerDetail(container, appModel.connectionScope))
+                            }
+                        )
+                        DockhandTab.STACKS -> StacksScreen(
+                            appModel = appModel,
+                            store = stacksStore,
+                            appLock = appLock,
+                            onSelectStack = { stack ->
+                                push(DetailRoute.StackDetail(stack, appModel.connectionScope))
+                            }
+                        )
+                        DockhandTab.IMAGES -> ImagesScreen(
+                            appModel = appModel,
+                            store = imagesStore,
+                            appLock = appLock,
+                            onSelectImage = { image ->
+                                push(DetailRoute.ImageDetail(image, appModel.connectionScope))
+                            }
+                        )
+                        DockhandTab.SETTINGS -> SettingsScreen(
+                            appModel = appModel,
+                            appLock = appLock
+                        )
+                    }
+                }
             }
-        } else {
-            when (selectedTab) {
-                DockhandTab.DASHBOARD -> DashboardScreen(
-                    appModel = appModel,
-                    store = dashboardStore,
-                    backupsStore = backupsStore,
-                    onOpenSettings = { selectedTab = DockhandTab.SETTINGS },
-                    onOpenContainers = { filter ->
-                        requestedContainerFilter = filter
-                        containerFilterRevision++
-                        tabStacks[DockhandTab.CONTAINERS] = emptyList()
-                        selectedTab = DockhandTab.CONTAINERS
-                    },
-                    onOpenStacks = { selectedTab = DockhandTab.STACKS },
-                    onOpenImages = { selectedTab = DockhandTab.IMAGES },
-                    onOpenUpdates = { push(DetailRoute.Updates) },
-                    onOpenVolumes = { push(DetailRoute.Volumes) },
-                    onOpenNetworks = { push(DetailRoute.Networks) },
-                    onOpenEvents = { push(DetailRoute.Events) },
-                    onOpenBackups = { push(DetailRoute.Backups) }
-                )
-                DockhandTab.CONTAINERS -> ContainersScreen(
-                    appModel = appModel,
-                    store = containersStore,
-                    requestedFilter = requestedContainerFilter,
-                    filterRevision = containerFilterRevision,
-                    onSelectContainer = { container ->
-                        push(DetailRoute.ContainerDetail(container, appModel.connectionScope))
-                    }
-                )
-                DockhandTab.STACKS -> StacksScreen(
-                    appModel = appModel,
-                    store = stacksStore,
-                    appLock = appLock,
-                    onSelectStack = { stack ->
-                        push(DetailRoute.StackDetail(stack, appModel.connectionScope))
-                    }
-                )
-                DockhandTab.IMAGES -> ImagesScreen(
-                    appModel = appModel,
-                    store = imagesStore,
-                    appLock = appLock,
-                    onSelectImage = { image ->
-                        push(DetailRoute.ImageDetail(image, appModel.connectionScope))
-                    }
-                )
-                DockhandTab.SETTINGS -> SettingsScreen(
-                    appModel = appModel,
-                    appLock = appLock
-                )
-            }
-        }
 
-        // Hide floating pill tab bar only inside full-screen interactive shell so keyboard + input bar have full height.
-        if (topDetail !is DetailRoute.ContainerShell) {
-            FloatingPillTabBar(
-                selectedTab = selectedTab,
-                onSelect = { tab ->
-                    if (tab == selectedTab) {
-                        tabStacks[tab] = emptyList()
-                    } else {
-                        selectedTab = tab
+            // Hide docked bottom bar only inside full-screen interactive shell so keyboard + input bar have full height.
+            if (topDetail !is DetailRoute.ContainerShell) {
+                FloatingPillTabBar(
+                    selectedTab = selectedTab,
+                    onSelect = { tab ->
+                        if (tab == selectedTab) {
+                            tabStacks[tab] = emptyList()
+                        } else {
+                            selectedTab = tab
+                        }
                     }
-                },
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
+                )
+            }
         }
 
         // Biometric App Lock / App Switcher Privacy Cover

@@ -118,16 +118,16 @@ fun ContainerShellScreen(
             }
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(7.dp))
                     .background(statusColor.copy(alpha = 0.16f))
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                    .padding(horizontal = 9.dp, vertical = 5.dp)
             ) {
                 DockText(store.status.label, style = DockTypography.Caption, color = statusColor)
             }
 
             DockClickableSurface(
                 onClick = { showShellMenu = true },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(7.dp),
                 backgroundColor = DockColors.InnerSurface,
                 borderColor = DockColors.Hairline
             ) {
@@ -135,13 +135,13 @@ fun ContainerShellScreen(
                     "Shell: ${store.selectedShell}",
                     style = DockTypography.MonoSmall,
                     color = DockColors.TextPrimary,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
                 )
             }
 
             DockClickableSurface(
                 onClick = { showUserMenu = true },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(7.dp),
                 backgroundColor = DockColors.InnerSurface,
                 borderColor = DockColors.Hairline
             ) {
@@ -149,22 +149,23 @@ fun ContainerShellScreen(
                     "User: ${store.selectedUser.ifEmpty { "default" }}",
                     style = DockTypography.MonoSmall,
                     color = DockColors.TextPrimary,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
                 )
             }
         }
 
         // Terminal Console
+        val consoleShape = RoundedCornerShape(10.dp)
         Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 6.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(Color(0xFF0A0A0C))
-                .border(1.dp, DockColors.Hairline, RoundedCornerShape(18.dp))
+                .clip(consoleShape)
+                .background(Color(0xFF07090D))
+                .border(1.dp, DockColors.Hairline, consoleShape)
                 .verticalScroll(terminalScroll)
-                .padding(14.dp)
+                .padding(12.dp)
         ) {
             SelectionContainer {
                 DockText(

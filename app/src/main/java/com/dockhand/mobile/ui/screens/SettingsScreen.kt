@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -93,386 +94,393 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(DockColors.Background)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 110.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         DockLargeTopHeader(title = "Settings")
 
-        // Active server card
-        DockCard(cornerRadius = 22.dp) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                DockText("Active server", style = DockTypography.Headline, modifier = Modifier.weight(1f))
-                appModel.lastHealthStatus?.let { health ->
-                    val ok = health.equals("ok", ignoreCase = true)
-                    Row(
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Active server card
+            DockCard {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    DockText("Active server", style = DockTypography.Headline, modifier = Modifier.weight(1f))
+                    appModel.lastHealthStatus?.let { health ->
+                        val ok = health.equals("ok", ignoreCase = true)
+                        val badgeShape = RoundedCornerShape(6.dp)
+                        Row(
+                            modifier = Modifier
+                                .clip(badgeShape)
+                                .background(if (ok) DockColors.GreenTintBg else DockColors.InnerSurface)
+                                .border(1.dp, if (ok) DockColors.Green.copy(alpha = 0.25f) else DockColors.Hairline, badgeShape)
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            DockIcon(Icons.Rounded.MonitorHeart, tint = if (ok) DockColors.Green else DockColors.TextSecondary, size = 13.dp)
+                            DockText(
+                                health.uppercase(),
+                                style = DockTypography.Caption2,
+                                color = if (ok) DockColors.Green else DockColors.TextSecondary
+                            )
+                        }
+                    }
+                    if (appModel.isLoadingEnvironments) {
+                        Spacer(Modifier.width(8.dp))
+                        DockSpinner(size = 16.dp)
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+                val profile = appModel.selectedProfile
+                if (profile != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        val iconShape = RoundedCornerShape(9.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(iconShape)
+                                .background(DockColors.InnerSurface)
+                                .border(1.dp, DockColors.Hairline, iconShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            DockIcon(Icons.Rounded.Dns, tint = DockColors.Blue, size = 19.dp)
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            DockText(profile.name, style = DockTypography.Headline, maxLines = 1)
+                            DockText(profile.baseURL, style = DockTypography.MonoSmall, maxLines = 1)
+                            val version = hostDetails?.dockhand?.version
+                            if (!version.isNullOrBlank()) {
+                                val canOpenChangelog = DockhandChangelogRelease.supportsChangelog(version)
+                                DockClickableSurface(
+                                    onClick = { if (canOpenChangelog) showChangelogSheet = true },
+                                    enabled = canOpenChangelog,
+                                    shape = RoundedCornerShape(6.dp)
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        DockText(
+                                            "Dockhand $version",
+                                            style = DockTypography.Footnote,
+                                            color = if (canOpenChangelog) DockColors.Blue else DockColors.TextSecondary
+                                        )
+                                        if (canOpenChangelog) {
+                                            DockIcon(Icons.Rounded.ChevronRight, tint = DockColors.Blue, size = 14.dp)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+
+                    // Switch Server + Refresh row
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        DockClickableSurface(
+                            onClick = { showServerSwitcher = true },
+                            enabled = appModel.serverProfiles.isNotEmpty(),
+                            shape = RoundedCornerShape(10.dp),
+                            backgroundColor = DockColors.OrangeTintBg,
+                            borderColor = DockColors.Orange.copy(alpha = 0.28f),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                DockIcon(Icons.Rounded.SwapHoriz, tint = DockColors.Orange, size = 20.dp)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    DockText("Switch server", style = DockTypography.Caption)
+                                    DockText(appModel.selectedProfileName, style = DockTypography.Subheadline.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
+                                }
+                                DockIcon(Icons.Rounded.KeyboardArrowDown, tint = DockColors.TextSecondary, size = 18.dp)
+                            }
+                        }
+
+                        DockClickableSurface(
+                            onClick = {
+                                scope.launch {
+                                    appModel.refreshEnvironments(forceEnvironmentReset = false)
+                                    loadDetails()
+                                    statusMessage = appModel.environmentError ?: "Active server refreshed"
+                                }
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            backgroundColor = DockColors.InnerSurface,
+                            borderColor = DockColors.Hairline,
+                            modifier = Modifier.size(width = 50.dp, height = 52.dp)
+                        ) {
+                            DockIcon(Icons.Rounded.Refresh, tint = DockColors.TextPrimary, size = 20.dp, modifier = Modifier.align(Alignment.Center))
+                        }
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        DockText("Show server picker in header", style = DockTypography.Subheadline, modifier = Modifier.weight(1f))
+                        DockToggle(
+                            checked = appModel.showsServerPickerInHeader,
+                            onCheckedChange = { appModel.updateShowsServerPickerInHeader(it) }
+                        )
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+
+                    // Expandable Server Details
+                    val innerShape = RoundedCornerShape(10.dp)
+                    Column(
                         modifier = Modifier
-                            .clip(CircleShape)
+                            .fillMaxWidth()
+                            .clip(innerShape)
                             .background(DockColors.InnerSurface)
-                            .border(1.dp, DockColors.Hairline, CircleShape)
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            .border(1.dp, DockColors.Hairline, innerShape)
+                            .padding(12.dp)
                     ) {
-                        DockIcon(Icons.Rounded.MonitorHeart, tint = if (ok) DockColors.Green else DockColors.TextSecondary, size = 14.dp)
-                        DockText(
-                            health.uppercase(),
-                            style = DockTypography.Caption.copy(fontWeight = FontWeight.Bold),
-                            color = if (ok) DockColors.Green else DockColors.TextSecondary
+                        DockClickableSurface(
+                            onClick = { detailsExpanded = !detailsExpanded },
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                DockIcon(Icons.Rounded.Info, tint = DockColors.TextSecondary, size = 18.dp)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    DockText("Server details", style = DockTypography.Subheadline.copy(fontWeight = FontWeight.SemiBold))
+                                    DockText("Dockhand, Docker and host information for the active environment.", style = DockTypography.Caption)
+                                }
+                                if (loadingDetails) DockSpinner(size = 14.dp)
+                                DockIcon(
+                                    if (detailsExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                                    tint = DockColors.TextSecondary,
+                                    size = 18.dp
+                                )
+                            }
+                        }
+
+                        if (detailsExpanded) {
+                            Spacer(Modifier.height(12.dp))
+                            val host = hostDetails
+                            if (host != null) {
+                                val dhRows = listOfNotNull(
+                                    host.dockhand?.version?.let { "Version" to it },
+                                    host.dockhand?.build?.let { "Build" to it },
+                                    host.dockhand?.commit?.let { "Commit" to it },
+                                    host.dockhand?.runtime?.let { "Runtime" to it },
+                                    host.dockhand?.database?.let { "Database" to it }
+                                )
+                                if (dhRows.isNotEmpty()) {
+                                    DetailSectionGroup("DOCKHAND", dhRows)
+                                    DockHairlineDivider(Modifier.padding(vertical = 10.dp))
+                                }
+                                DetailSectionGroup(
+                                    "DOCKER",
+                                    listOf(
+                                        "Server" to host.docker.serverVersion,
+                                        "Client" to host.docker.version,
+                                        "API" to host.docker.apiVersion,
+                                        "OS" to "${host.docker.os} / ${host.docker.arch}",
+                                        "Kernel" to host.docker.kernelVersion,
+                                        "Connection" to host.docker.connectionType.connectionTypeLabel
+                                    )
+                                )
+                                DockHairlineDivider(Modifier.padding(vertical = 10.dp))
+                                DetailSectionGroup(
+                                    "HOST",
+                                    listOf(
+                                        "Name" to host.host.name,
+                                        "CPU" to host.host.cpus.coresText(),
+                                        "Memory" to host.host.memory.formatBytes(),
+                                        "Storage" to host.host.storageDriver
+                                    )
+                                )
+                            } else if (detailsError != null) {
+                                DockText(detailsError!!, style = DockTypography.Footnote)
+                            } else {
+                                DockText("Select an environment to load server details.", style = DockTypography.Footnote)
+                            }
+                        }
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        DockIcon(Icons.Rounded.Dns, tint = DockColors.TextSecondary, size = 34.dp)
+                        DockText("No server configured", style = DockTypography.Headline)
+                        DockText("Add a Dockhand server to start switching environments.", style = DockTypography.Footnote)
+                        DockPillButton(
+                            text = "Add server",
+                            icon = Icons.Rounded.Add,
+                            onClick = { editingProfileId = true to null },
+                            backgroundColor = DockColors.Blue,
+                            contentColor = Color.White,
+                            borderColor = Color.Transparent,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
-                if (appModel.isLoadingEnvironments) {
-                    Spacer(Modifier.width(8.dp))
-                    DockSpinner(size = 16.dp)
-                }
             }
 
-            Spacer(Modifier.height(14.dp))
-            val profile = appModel.selectedProfile
-            if (profile != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(DockColors.InnerSurface)
-                            .border(1.dp, DockColors.Hairline, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        DockIcon(Icons.Rounded.Dns, tint = DockColors.TextSecondary, size = 20.dp)
+            // Server Library Card
+            if (appModel.serverProfiles.isNotEmpty()) {
+                DockCard {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            DockText("Server library", style = DockTypography.Headline)
+                            DockText("Each server keeps its own details, token and selected environment.", style = DockTypography.Footnote)
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        DockCircleIconButton(
+                            icon = Icons.Rounded.Add,
+                            contentDescription = "Add server",
+                            onClick = { editingProfileId = true to null }
+                        )
                     }
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        DockText(profile.name, style = DockTypography.Headline, maxLines = 1)
-                        DockText(profile.baseURL, style = DockTypography.MonoSmall, maxLines = 1)
-                        val version = hostDetails?.dockhand?.version
-                        if (!version.isNullOrBlank()) {
-                            val canOpenChangelog = DockhandChangelogRelease.supportsChangelog(version)
+                    Spacer(Modifier.height(12.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        appModel.serverProfiles.forEachIndexed { idx, prof ->
+                            val isActive = appModel.selectedProfileId == prof.id
                             DockClickableSurface(
-                                onClick = { if (canOpenChangelog) showChangelogSheet = true },
-                                enabled = canOpenChangelog,
-                                shape = RoundedCornerShape(8.dp)
+                                onClick = { editingProfileId = true to prof.id },
+                                shape = RoundedCornerShape(10.dp),
+                                backgroundColor = DockColors.InnerSurface,
+                                borderColor = if (isActive) DockColors.Blue.copy(alpha = 0.40f) else DockColors.Hairline,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    DockText(
-                                        "Dockhand $version",
-                                        style = DockTypography.Footnote,
-                                        color = if (canOpenChangelog) DockColors.Blue else DockColors.TextSecondary
-                                    )
-                                    if (canOpenChangelog) {
-                                        DockIcon(Icons.Rounded.ChevronRight, tint = DockColors.Blue, size = 14.dp)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(DockColors.CardSurfaceElevated),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        DockIcon(
+                                            Icons.Rounded.Dns,
+                                            tint = if (isActive) DockColors.Blue else DockColors.TextSecondary,
+                                            size = 17.dp
+                                        )
                                     }
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            DockText(prof.name, style = DockTypography.Headline, maxLines = 1)
+                                            if (isActive) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(5.dp))
+                                                        .background(DockColors.BlueTintBg)
+                                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                                ) {
+                                                    DockText("ACTIVE", style = DockTypography.Caption2, color = DockColors.Blue)
+                                                }
+                                            }
+                                        }
+                                        DockText(prof.baseURL, style = DockTypography.MonoSmall, maxLines = 1)
+                                        if (isActive) {
+                                            DockText("Environment: ${appModel.selectedEnvironmentName}", style = DockTypography.Caption)
+                                        }
+                                    }
+                                    if (appModel.serverProfiles.size > 1) {
+                                        Column {
+                                            if (idx > 0) {
+                                                DockClickableSurface(onClick = { appModel.moveServer(idx, idx - 1) }, shape = RoundedCornerShape(6.dp)) {
+                                                    DockIcon(Icons.Rounded.KeyboardArrowUp, tint = DockColors.TextSecondary, size = 18.dp)
+                                                }
+                                            }
+                                            if (idx < appModel.serverProfiles.lastIndex) {
+                                                DockClickableSurface(onClick = { appModel.moveServer(idx, idx + 1) }, shape = RoundedCornerShape(6.dp)) {
+                                                    DockIcon(Icons.Rounded.KeyboardArrowDown, tint = DockColors.TextSecondary, size = 18.dp)
+                                                }
+                                            }
+                                        }
+                                        Spacer(Modifier.width(4.dp))
+                                    }
+                                    DockChevron()
                                 }
                             }
                         }
                     }
                 }
-
-                Spacer(Modifier.height(14.dp))
-
-                // Switch Server + Refresh row
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    DockClickableSurface(
-                        onClick = { showServerSwitcher = true },
-                        enabled = appModel.serverProfiles.isNotEmpty(),
-                        shape = RoundedCornerShape(18.dp),
-                        backgroundColor = DockColors.Orange.copy(alpha = 0.16f),
-                        borderColor = DockColors.Orange.copy(alpha = 0.25f),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            DockIcon(Icons.Rounded.SwapHoriz, tint = DockColors.Orange, size = 22.dp)
-                            Column(modifier = Modifier.weight(1f)) {
-                                DockText("Switch server", style = DockTypography.Caption)
-                                DockText(appModel.selectedProfileName, style = DockTypography.Subheadline.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
-                            }
-                            DockIcon(Icons.Rounded.KeyboardArrowDown, tint = DockColors.TextSecondary, size = 18.dp)
-                        }
-                    }
-
-                    DockClickableSurface(
-                        onClick = {
-                            scope.launch {
-                                appModel.refreshEnvironments(forceEnvironmentReset = false)
-                                loadDetails()
-                                statusMessage = appModel.environmentError ?: "Active server refreshed"
-                            }
-                        },
-                        shape = RoundedCornerShape(18.dp),
-                        backgroundColor = DockColors.InnerSurface,
-                        borderColor = DockColors.Hairline,
-                        modifier = Modifier.size(width = 56.dp, height = 56.dp)
-                    ) {
-                        DockIcon(Icons.Rounded.Refresh, tint = DockColors.TextPrimary, size = 22.dp, modifier = Modifier.align(Alignment.Center))
-                    }
-                }
-
-                Spacer(Modifier.height(14.dp))
-
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    DockText("Show server picker in header", style = DockTypography.Subheadline, modifier = Modifier.weight(1f))
-                    DockToggle(
-                        checked = appModel.showsServerPickerInHeader,
-                        onCheckedChange = { appModel.updateShowsServerPickerInHeader(it) }
-                    )
-                }
-
-                Spacer(Modifier.height(14.dp))
-
-                // Expandable Server Details
-                val innerShape = RoundedCornerShape(18.dp)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(innerShape)
-                        .background(DockColors.InnerSurface)
-                        .border(1.dp, DockColors.Hairline, innerShape)
-                        .padding(14.dp)
-                ) {
-                    DockClickableSurface(
-                        onClick = { detailsExpanded = !detailsExpanded },
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            DockIcon(Icons.Rounded.Info, tint = DockColors.TextSecondary, size = 18.dp)
-                            Column(modifier = Modifier.weight(1f)) {
-                                DockText("Server details", style = DockTypography.Subheadline.copy(fontWeight = FontWeight.SemiBold))
-                                DockText("Dockhand, Docker and host information for the active environment.", style = DockTypography.Caption)
-                            }
-                            if (loadingDetails) DockSpinner(size = 14.dp)
-                            DockIcon(
-                                if (detailsExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                                tint = DockColors.TextSecondary,
-                                size = 18.dp
-                            )
-                        }
-                    }
-
-                    if (detailsExpanded) {
-                        Spacer(Modifier.height(12.dp))
-                        val host = hostDetails
-                        if (host != null) {
-                            val dhRows = listOfNotNull(
-                                host.dockhand?.version?.let { "Version" to it },
-                                host.dockhand?.build?.let { "Build" to it },
-                                host.dockhand?.commit?.let { "Commit" to it },
-                                host.dockhand?.runtime?.let { "Runtime" to it },
-                                host.dockhand?.database?.let { "Database" to it }
-                            )
-                            if (dhRows.isNotEmpty()) {
-                                DetailSectionGroup("DOCKHAND", dhRows)
-                                DockHairlineDivider(Modifier.padding(vertical = 10.dp))
-                            }
-                            DetailSectionGroup(
-                                "DOCKER",
-                                listOf(
-                                    "Server" to host.docker.serverVersion,
-                                    "Client" to host.docker.version,
-                                    "API" to host.docker.apiVersion,
-                                    "OS" to "${host.docker.os} / ${host.docker.arch}",
-                                    "Kernel" to host.docker.kernelVersion,
-                                    "Connection" to host.docker.connectionType.connectionTypeLabel
-                                )
-                            )
-                            DockHairlineDivider(Modifier.padding(vertical = 10.dp))
-                            DetailSectionGroup(
-                                "HOST",
-                                listOf(
-                                    "Name" to host.host.name,
-                                    "CPU" to host.host.cpus.coresText(),
-                                    "Memory" to host.host.memory.formatBytes(),
-                                    "Storage" to host.host.storageDriver
-                                )
-                            )
-                        } else if (detailsError != null) {
-                            DockText(detailsError!!, style = DockTypography.Footnote)
-                        } else {
-                            DockText("Select an environment to load server details.", style = DockTypography.Footnote)
-                        }
-                    }
-                }
-            } else {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    DockIcon(Icons.Rounded.Dns, tint = DockColors.TextSecondary, size = 34.dp)
-                    DockText("No server configured", style = DockTypography.Headline)
-                    DockText("Add a Dockhand server to start switching environments.", style = DockTypography.Footnote)
-                    DockPillButton(
-                        text = "Add server",
-                        icon = Icons.Rounded.Add,
-                        onClick = { editingProfileId = true to null },
-                        backgroundColor = DockColors.Blue,
-                        contentColor = Color.White,
-                        borderColor = Color.Transparent,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
             }
-        }
 
-        // Server Library Card
-        if (appModel.serverProfiles.isNotEmpty()) {
-            DockCard(cornerRadius = 22.dp) {
+            statusMessage?.let {
+                DockStatusBanner(it, DockColors.TextSecondary, DockColors.CardSurface, Icons.Rounded.Info)
+            }
+
+            // App Lock Security Card
+            DockCard {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DockIcon(Icons.Rounded.Lock, tint = DockColors.Blue, size = 18.dp)
+                    DockText("App Lock", style = DockTypography.Headline)
+                }
+                Spacer(Modifier.height(12.dp))
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
-                        DockText("Server library", style = DockTypography.Headline)
-                        DockText("Each server keeps its own details, token and selected environment.", style = DockTypography.Footnote)
+                        DockText("Require authentication", style = DockTypography.Body)
+                        DockText("Lock Dockhand with biometrics or device passcode", style = DockTypography.Caption)
                     }
-                    Spacer(Modifier.width(10.dp))
-                    DockCircleIconButton(
-                        icon = Icons.Rounded.Add,
-                        contentDescription = "Add server",
-                        onClick = { editingProfileId = true to null }
+                    DockToggle(
+                        checked = appLock.isEnabled,
+                        onCheckedChange = { enabled -> scope.launch { appLock.setEnabled(activity, enabled) } }
                     )
                 }
-                Spacer(Modifier.height(14.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    appModel.serverProfiles.forEachIndexed { idx, prof ->
-                        val isActive = appModel.selectedProfileId == prof.id
-                        DockClickableSurface(
-                            onClick = { editingProfileId = true to prof.id },
-                            shape = RoundedCornerShape(18.dp),
-                            backgroundColor = DockColors.InnerSurface,
-                            borderColor = if (isActive) DockColors.Blue.copy(alpha = 0.35f) else DockColors.Hairline,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(CircleShape)
-                                        .background(DockColors.CardSurfaceElevated),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    DockIcon(
-                                        Icons.Rounded.Dns,
-                                        tint = if (isActive) DockColors.Blue else DockColors.TextSecondary,
-                                        size = 18.dp
-                                    )
-                                }
-                                Spacer(Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        DockText(prof.name, style = DockTypography.Headline, maxLines = 1)
-                                        if (isActive) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .clip(CircleShape)
-                                                    .background(DockColors.BlueTintBg)
-                                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                                            ) {
-                                                DockText("ACTIVE", style = DockTypography.Caption2, color = DockColors.Blue)
-                                            }
-                                        }
-                                    }
-                                    DockText(prof.baseURL, style = DockTypography.MonoSmall, maxLines = 1)
-                                    if (isActive) {
-                                        DockText("Environment: ${appModel.selectedEnvironmentName}", style = DockTypography.Caption)
-                                    }
-                                }
-                                if (appModel.serverProfiles.size > 1) {
-                                    Column {
-                                        if (idx > 0) {
-                                            DockClickableSurface(onClick = { appModel.moveServer(idx, idx - 1) }, shape = CircleShape) {
-                                                DockIcon(Icons.Rounded.KeyboardArrowUp, tint = DockColors.TextSecondary, size = 18.dp)
-                                            }
-                                        }
-                                        if (idx < appModel.serverProfiles.lastIndex) {
-                                            DockClickableSurface(onClick = { appModel.moveServer(idx, idx + 1) }, shape = CircleShape) {
-                                                DockIcon(Icons.Rounded.KeyboardArrowDown, tint = DockColors.TextSecondary, size = 18.dp)
-                                            }
-                                        }
-                                    }
-                                    Spacer(Modifier.width(4.dp))
-                                }
-                                DockChevron()
-                            }
-                        }
+                if (appLock.isEnabled) {
+                    Spacer(Modifier.height(12.dp))
+                    DockText("Lock after leaving app", style = DockTypography.Caption)
+                    Spacer(Modifier.height(8.dp))
+                    DockSegmentedControl(
+                        options = AppLockDelay.entries,
+                        selected = appLock.delay,
+                        label = { it.title },
+                        onSelect = { newDelay -> scope.launch { appLock.setDelay(activity, newDelay) } }
+                    )
+                }
+                DockHairlineDivider(Modifier.padding(vertical = 12.dp))
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        DockText("Protect sensitive actions", style = DockTypography.Body)
+                        DockText("Authenticate before opening shells, deleting, bringing stacks down, or pruning", style = DockTypography.Caption)
                     }
+                    DockToggle(
+                        checked = appLock.protectsSensitiveActions,
+                        onCheckedChange = { enabled -> scope.launch { appLock.setProtectsSensitiveActions(activity, enabled) } }
+                    )
+                }
+                appLock.settingsError?.let { err ->
+                    Spacer(Modifier.height(10.dp))
+                    DockText(err, style = DockTypography.Caption, color = DockColors.Red)
                 }
             }
-        }
 
-        statusMessage?.let {
-            DockStatusBanner(it, DockColors.TextSecondary, DockColors.CardSurface, Icons.Rounded.Info)
-        }
-
-        // App Lock Security Card
-        DockCard(cornerRadius = 22.dp) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                DockIcon(Icons.Rounded.Lock, tint = DockColors.Blue, size = 20.dp)
-                DockText("App Lock", style = DockTypography.Headline)
-            }
-            Spacer(Modifier.height(14.dp))
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    DockText("Require authentication", style = DockTypography.Body)
-                    DockText("Lock Dockhand with biometrics or device passcode", style = DockTypography.Caption)
-                }
-                DockToggle(
-                    checked = appLock.isEnabled,
-                    onCheckedChange = { enabled -> scope.launch { appLock.setEnabled(activity, enabled) } }
-                )
-            }
-            if (appLock.isEnabled) {
-                Spacer(Modifier.height(14.dp))
-                DockText("Lock after leaving app", style = DockTypography.Caption)
-                Spacer(Modifier.height(8.dp))
-                DockSegmentedControl(
-                    options = AppLockDelay.entries,
-                    selected = appLock.delay,
-                    label = { it.title },
-                    onSelect = { newDelay -> scope.launch { appLock.setDelay(activity, newDelay) } }
-                )
-            }
-            DockHairlineDivider(Modifier.padding(vertical = 14.dp))
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    DockText("Protect sensitive actions", style = DockTypography.Body)
-                    DockText("Authenticate before opening shells, deleting, bringing stacks down, or pruning", style = DockTypography.Caption)
-                }
-                DockToggle(
-                    checked = appLock.protectsSensitiveActions,
-                    onCheckedChange = { enabled -> scope.launch { appLock.setProtectsSensitiveActions(activity, enabled) } }
-                )
-            }
-            appLock.settingsError?.let { err ->
+            // About Card
+            DockCard {
+                DockText("About", style = DockTypography.Headline)
                 Spacer(Modifier.height(10.dp))
-                DockText(err, style = DockTypography.Caption, color = DockColors.Red)
+                AboutRow("Version", Icons.Rounded.Info, "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", null)
+                Spacer(Modifier.height(8.dp))
+                AboutRow("Dockhand Project", Icons.Rounded.Code, null) {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Finsys/dockhand"))) }
+                }
+                Spacer(Modifier.height(8.dp))
+                AboutRow("Original iOS Client", Icons.AutoMirrored.Rounded.OpenInNew, null) {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/garanda21/dockhand_ios"))) }
+                }
+                Spacer(Modifier.height(10.dp))
+                DockText(
+                    "Independent open-source Android client for Dockhand.",
+                    style = DockTypography.Caption,
+                    color = DockColors.TextSecondary
+                )
             }
-        }
-
-        // About Card
-        DockCard(cornerRadius = 22.dp) {
-            DockText("About", style = DockTypography.Headline)
-            Spacer(Modifier.height(12.dp))
-            AboutRow("Version", Icons.Rounded.Info, "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", null)
-            Spacer(Modifier.height(8.dp))
-            AboutRow("Dockhand Project", Icons.Rounded.Code, null) {
-                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Finsys/dockhand"))) }
-            }
-            Spacer(Modifier.height(8.dp))
-            AboutRow("Original iOS Client", Icons.Rounded.OpenInNew, null) {
-                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/garanda21/dockhand_ios"))) }
-            }
-            Spacer(Modifier.height(12.dp))
-            DockText(
-                "Independent open-source Android client for Dockhand.",
-                style = DockTypography.Caption,
-                color = DockColors.TextSecondary
-            )
         }
     }
 
@@ -554,7 +562,7 @@ private fun AboutRow(
     if (onClick != null) {
         DockClickableSurface(
             onClick = onClick,
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(10.dp),
             backgroundColor = DockColors.InnerSurface,
             borderColor = DockColors.Hairline,
             modifier = Modifier.fillMaxWidth()
@@ -563,9 +571,9 @@ private fun AboutRow(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(10.dp))
                 .background(DockColors.InnerSurface)
-                .border(1.dp, DockColors.Hairline, RoundedCornerShape(16.dp))
+                .border(1.dp, DockColors.Hairline, RoundedCornerShape(10.dp))
         ) { content() }
     }
 }
@@ -616,8 +624,8 @@ private fun ServerProfileEditorSheet(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             DockCard {
                 DockText("Server Connection", style = DockTypography.Headline)
@@ -673,15 +681,15 @@ private fun ServerProfileEditorSheet(
 
                 if (headers.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         headers.forEach { header ->
                             val issue = headerIssues[header.id]
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(16.dp))
+                                    .clip(RoundedCornerShape(10.dp))
                                     .background(DockColors.CardSurfaceElevated)
-                                    .border(1.dp, if (issue != null) DockColors.Red.copy(alpha = 0.4f) else DockColors.Hairline, RoundedCornerShape(16.dp))
+                                    .border(1.dp, if (issue != null) DockColors.Red.copy(alpha = 0.4f) else DockColors.Hairline, RoundedCornerShape(10.dp))
                                     .padding(12.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {

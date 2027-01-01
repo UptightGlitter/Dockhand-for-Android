@@ -1,8 +1,6 @@
 package com.dockhand.mobile
 
-import android.graphics.Color
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -17,20 +15,12 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+            statusBarStyle = SystemBarStyle.dark(0xFF0E121A.toInt()),
+            navigationBarStyle = SystemBarStyle.dark(0xFF0E121A.toInt())
         )
         super.onCreate(savedInstanceState)
 
         setContent {
-            val isLockEnabled = app.appLockManager.isEnabled
-            androidx.compose.runtime.LaunchedEffect(isLockEnabled) {
-                if (isLockEnabled) {
-                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                } else {
-                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                }
-            }
             DockhandRootScreen(
                 appModel = app.appModel,
                 appLock = app.appLockManager

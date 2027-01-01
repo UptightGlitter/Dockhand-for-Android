@@ -59,46 +59,38 @@ fun DashboardScreen(
         backupsStore.load(appModel)
     }
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        DockColors.Background,
-                        DockColors.Background,
-                        Color(0xFF0A101C)
-                    )
-                )
-            )
+            .background(DockColors.Background)
     ) {
+        DockLargeTopHeader(
+            title = "Dockhand",
+            actions = {
+                if (appModel.selectedProfile != null) {
+                    DockCircleIconButton(
+                        icon = Icons.Rounded.Refresh,
+                        contentDescription = "Refresh",
+                        onClick = {
+                            scope.launch {
+                                appModel.recoverConnectionIfNeeded()
+                                store.load(appModel, showLoading = false)
+                                backupsStore.load(appModel)
+                            }
+                        }
+                    )
+                }
+            }
+        )
+
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 110.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            DockLargeTopHeader(
-                title = "Dockhand",
-                actions = {
-                    if (appModel.selectedProfile != null) {
-                        DockCircleIconButton(
-                            icon = Icons.Rounded.Refresh,
-                            contentDescription = "Refresh",
-                            onClick = {
-                                scope.launch {
-                                    appModel.recoverConnectionIfNeeded()
-                                    store.load(appModel, showLoading = false)
-                                    backupsStore.load(appModel)
-                                }
-                            }
-                        )
-                    }
-                }
-            )
-
             EnvironmentHeaderBar(appModel = appModel)
 
             val env = appModel.selectedEnvironment
@@ -179,27 +171,29 @@ private fun DashboardEnvironmentCard(
     onOpenBackups: () -> Unit
 ) {
     DockCard(
-        cornerRadius = 26.dp,
+        cornerRadius = 12.dp,
         backgroundColor = DockColors.CardSurface,
         borderColor = DockColors.Hairline,
-        contentPadding = PaddingValues(18.dp)
+        contentPadding = PaddingValues(14.dp)
     ) {
         // Hero Header
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            val iconShape = RoundedCornerShape(10.dp)
             Box(
                 modifier = Modifier
-                    .size(58.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(DockColors.Blue.copy(alpha = 0.20f)),
+                    .size(46.dp)
+                    .clip(iconShape)
+                    .background(DockColors.BlueTintBg)
+                    .border(1.dp, DockColors.Blue.copy(alpha = 0.28f), iconShape),
                 contentAlignment = Alignment.Center
             ) {
-                DockIcon(Icons.Rounded.Public, tint = DockColors.Blue, size = 28.dp)
+                DockIcon(Icons.Rounded.Public, tint = DockColors.Blue, size = 24.dp)
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -208,12 +202,12 @@ private fun DashboardEnvironmentCard(
                     DockIcon(
                         imageVector = if (snapshot.online) Icons.Rounded.Wifi else Icons.Rounded.WifiOff,
                         tint = if (snapshot.online) DockColors.Green else DockColors.TextSecondary,
-                        size = 18.dp
+                        size = 16.dp
                     )
                 }
                 DockText(
                     text = environment.hostSummary,
-                    style = DockTypography.Subheadline,
+                    style = DockTypography.MonoSmall,
                     color = DockColors.TextSecondary,
                     maxLines = 2
                 )
@@ -222,25 +216,25 @@ private fun DashboardEnvironmentCard(
                     val label = if (store.isShowingCachedSnapshot) {
                         "Cached snapshot · $timeText"
                     } else {
-                        "Live refresh every 15s · $timeText"
+                        "Live refresh 15s · $timeText"
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         if (store.isRefreshingCachedSnapshot) {
-                            DockSpinner(size = 12.dp)
+                            DockSpinner(size = 11.dp)
                         }
-                        DockText(label, style = DockTypography.Footnote)
+                        DockText(label, style = DockTypography.Caption)
                     }
                 }
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
 
         // 2x2 Metadata Chips
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             MetadataChip(
                 title = "Connection",
                 value = environment.connectionType.connectionTypeLabel,
@@ -254,8 +248,8 @@ private fun DashboardEnvironmentCard(
                 modifier = Modifier.weight(1f)
             )
         }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             MetadataChip(
                 title = "CPU",
                 value = (host?.host?.cpus ?: 0).coresText(),
@@ -270,7 +264,7 @@ private fun DashboardEnvironmentCard(
             )
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
         // Health Banner
         val healthy = snapshot.containers.unhealthy == 0
@@ -281,32 +275,34 @@ private fun DashboardEnvironmentCard(
         } else {
             "${snapshot.containers.unhealthy} unhealthy containers"
         }
+        val healthShape = RoundedCornerShape(9.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(healthShape)
                 .background(healthBg)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .border(1.dp, healthColor.copy(alpha = 0.25f), healthShape)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             DockIcon(
                 imageVector = if (healthy) Icons.Rounded.CheckCircle else Icons.Rounded.Warning,
                 tint = healthColor,
-                size = 20.dp
+                size = 18.dp
             )
             DockText(
                 text = healthText,
-                style = DockTypography.Headline.copy(fontWeight = FontWeight.Medium),
+                style = DockTypography.Subheadline.copy(fontWeight = FontWeight.SemiBold),
                 color = healthColor
             )
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(16.dp))
 
         // Resources Section
-        DockText("Resources", style = DockTypography.Title3.copy(fontSize = 17.sp))
-        Spacer(Modifier.height(12.dp))
+        DockText("RESOURCES", style = DockTypography.Caption2, color = DockColors.TextSecondary)
+        Spacer(Modifier.height(10.dp))
         ResourceUsageRow(
             title = "CPU",
             icon = Icons.Rounded.Memory,
@@ -314,7 +310,7 @@ private fun DashboardEnvironmentCard(
             detail = null,
             progress = (snapshot.metrics.cpuPercent / 100.0).toFloat()
         )
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
         ResourceUsageRow(
             title = "Memory",
             icon = Icons.Rounded.DeveloperBoard,
@@ -323,12 +319,12 @@ private fun DashboardEnvironmentCard(
             progress = (snapshot.metrics.memoryPercent / 100.0).toFloat()
         )
 
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(16.dp))
 
         // Containers Status 3x2 Grid
-        DockText("Containers", style = DockTypography.Title3.copy(fontSize = 17.sp))
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        DockText("CONTAINERS", style = DockTypography.Caption2, color = DockColors.TextSecondary)
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             StatusTile(
                 title = "Running",
                 value = snapshot.containers.running,
@@ -354,8 +350,8 @@ private fun DashboardEnvironmentCard(
                 modifier = Modifier.weight(1f)
             )
         }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             StatusTile(
                 title = "Restarting",
                 value = snapshot.containers.restarting,
@@ -383,21 +379,23 @@ private fun DashboardEnvironmentCard(
             )
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
         DockClickableSurface(
             onClick = { onOpenContainers(ContainerListFilter.All) },
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(9.dp),
+            backgroundColor = DockColors.InnerSurface,
+            borderColor = DockColors.Hairline,
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 8.dp, horizontal = 4.dp),
+                    .padding(vertical = 10.dp, horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 DockText("Total containers", style = DockTypography.Subheadline, color = DockColors.TextSecondary)
                 Spacer(Modifier.weight(1f))
-                DockText(snapshot.containers.total.toString(), style = DockTypography.Title3)
+                DockText(snapshot.containers.total.toString(), style = DockTypography.Headline)
                 Spacer(Modifier.width(6.dp))
                 DockChevron()
             }
@@ -406,10 +404,10 @@ private fun DashboardEnvironmentCard(
         Spacer(Modifier.height(16.dp))
 
         // Inventory 2-column Grid
-        DockText("Inventory", style = DockTypography.Title3.copy(fontSize = 17.sp))
-        Spacer(Modifier.height(12.dp))
+        DockText("INVENTORY", style = DockTypography.Caption2, color = DockColors.TextSecondary)
+        Spacer(Modifier.height(10.dp))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             InventoryTile(
                 title = "Images",
                 value = snapshot.images.total.toString(),
@@ -427,8 +425,8 @@ private fun DashboardEnvironmentCard(
                 modifier = Modifier.weight(1f)
             )
         }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             InventoryTile(
                 title = "Volumes",
                 value = snapshot.volumes.total.toString(),
@@ -446,8 +444,8 @@ private fun DashboardEnvironmentCard(
                 modifier = Modifier.weight(1f)
             )
         }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             InventoryTile(
                 title = "Events",
                 value = snapshot.events.today.toString(),
@@ -477,7 +475,7 @@ private fun DashboardEnvironmentCard(
             }
         }
         if (backupsStore.isAvailable == true) {
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             InventoryTile(
                 title = "Build cache",
                 value = snapshot.buildCacheSize.formatBytes(),
@@ -497,18 +495,20 @@ private fun MetadataChip(
     icon: ImageVector,
     modifier: Modifier = Modifier
 ) {
+    val shape = RoundedCornerShape(9.dp)
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(shape)
             .background(DockColors.InnerSurface)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .border(1.dp, DockColors.Hairline, shape)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            DockIcon(icon, tint = DockColors.TextSecondary, size = 14.dp)
+            DockIcon(icon, tint = DockColors.TextSecondary, size = 13.dp)
             DockText(title, style = DockTypography.Caption, color = DockColors.TextSecondary, maxLines = 1)
         }
-        DockText(value, style = DockTypography.Headline.copy(fontSize = 15.sp), maxLines = 2)
+        DockText(value, style = DockTypography.Subheadline.copy(fontWeight = FontWeight.SemiBold), maxLines = 2)
     }
 }
 
@@ -520,18 +520,18 @@ private fun ResourceUsageRow(
     detail: String?,
     progress: Float
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DockIcon(icon, tint = DockColors.TextSecondary, size = 17.dp)
-                DockText(title, style = DockTypography.Body, color = DockColors.TextSecondary)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                DockIcon(icon, tint = DockColors.TextSecondary, size = 16.dp)
+                DockText(title, style = DockTypography.Subheadline, color = DockColors.TextSecondary)
             }
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
-                DockText(value, style = DockTypography.Headline.copy(fontSize = 17.sp))
+                DockText(value, style = DockTypography.Headline)
                 if (detail != null) {
                     DockText(detail, style = DockTypography.Caption, color = DockColors.TextSecondary)
                 }
@@ -553,17 +553,18 @@ private fun StatusTile(
 ) {
     DockClickableSurface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        backgroundColor = if (emphasized) tint.copy(alpha = 0.22f) else DockColors.InnerSurface,
-        modifier = modifier.heightIn(min = 88.dp)
+        shape = RoundedCornerShape(9.dp),
+        backgroundColor = if (emphasized) tint.copy(alpha = 0.18f) else DockColors.InnerSurface,
+        borderColor = if (emphasized) tint.copy(alpha = 0.35f) else DockColors.Hairline,
+        modifier = modifier.heightIn(min = 78.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            DockIcon(icon, tint = tint, size = 18.dp)
+            DockIcon(icon, tint = tint, size = 16.dp)
             DockText(value.toString(), style = DockTypography.Title3)
             DockText(title, style = DockTypography.Caption, color = DockColors.TextSecondary, maxLines = 1)
         }
@@ -579,16 +580,17 @@ private fun InventoryTile(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
+    val shape = RoundedCornerShape(9.dp)
     val content: @Composable () -> Unit = {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                DockIcon(icon, tint = DockColors.TextSecondary, size = 16.dp)
-                DockText(title, style = DockTypography.Subheadline, color = DockColors.TextSecondary, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                DockIcon(icon, tint = DockColors.TextSecondary, size = 15.dp)
+                DockText(title, style = DockTypography.Caption.copy(fontWeight = FontWeight.Medium), color = DockColors.TextSecondary, maxLines = 1)
             }
             DockText(value, style = DockTypography.Title3, maxLines = 1)
             DockText(detail, style = DockTypography.Caption, color = DockColors.TextSecondary, maxLines = 2)
@@ -597,16 +599,18 @@ private fun InventoryTile(
     if (onClick != null) {
         DockClickableSurface(
             onClick = onClick,
-            shape = RoundedCornerShape(16.dp),
+            shape = shape,
             backgroundColor = DockColors.InnerSurface,
-            modifier = modifier.heightIn(min = 94.dp)
+            borderColor = DockColors.Hairline,
+            modifier = modifier.heightIn(min = 84.dp)
         ) { content() }
     } else {
         Box(
             modifier = modifier
-                .heightIn(min = 94.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .heightIn(min = 84.dp)
+                .clip(shape)
                 .background(DockColors.InnerSurface)
+                .border(1.dp, DockColors.Hairline, shape)
         ) { content() }
     }
 }

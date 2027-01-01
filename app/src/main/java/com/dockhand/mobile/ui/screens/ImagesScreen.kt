@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -92,10 +93,6 @@ fun ImagesScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(DockColors.Background)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 110.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         DockLargeTopHeader(
             title = "Images",
@@ -110,7 +107,7 @@ fun ImagesScreen(
                         }
                     }
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(6.dp))
                 DockCircleIconButton(
                     icon = Icons.Rounded.FilterList,
                     contentDescription = "Filter images",
@@ -120,90 +117,103 @@ fun ImagesScreen(
             }
         )
 
-        EnvironmentHeaderBar(appModel)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            EnvironmentHeaderBar(appModel)
 
-        // Image actions (exact match to images.png!)
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            DockText("Image actions", style = DockTypography.Headline.copy(fontSize = 17.sp))
-            DockPillButton(
-                text = "Prune",
-                icon = Icons.Rounded.AutoFixHigh,
-                isLoading = store.activeActionId == "prune",
-                enabled = !isPruning && appModel.selectedEnvironment != null,
-                onClick = { pruneConfirm = ImagePruneMode.DANGLING },
-                backgroundColor = Color(0xFF3A3A3C),
-                contentColor = Color.White,
-                borderColor = DockColors.Hairline,
-                modifier = Modifier.fillMaxWidth()
-            )
-            DockPillButton(
-                text = "Prune unused",
-                icon = Icons.Rounded.AutoFixHigh,
-                isLoading = store.activeActionId == "prune-unused",
-                enabled = !isPruning && appModel.selectedEnvironment != null,
-                onClick = { pruneConfirm = ImagePruneMode.ALL_UNUSED },
-                backgroundColor = DockColors.AmberButtonBg,
-                contentColor = DockColors.Orange,
-                borderColor = DockColors.Orange.copy(alpha = 0.25f),
-                modifier = Modifier.fillMaxWidth()
-            )
-            DockPillButton(
-                text = "Pull",
-                icon = Icons.Rounded.ArrowCircleDown,
-                enabled = appModel.selectedEnvironment != null,
-                onClick = { showPullSheet = true },
-                backgroundColor = DockColors.Blue,
-                contentColor = Color.White,
-                borderColor = Color.Transparent,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        DockSearchBar(
-            query = searchText,
-            onQueryChange = { searchText = it },
-            placeholder = "Search images"
-        )
-
-        store.error?.let {
-            DockStatusBanner(it, DockColors.Red, DockColors.RedTintBg, Icons.Rounded.Warning)
-        }
-        store.listActionMessage?.let {
-            DockStatusBanner(it, DockColors.Green, DockColors.GreenTintBg, Icons.Rounded.CheckCircle)
-        }
-
-        DockGroupedSection(title = "Images") {
-            when {
-                appModel.isLoadingEnvironments && appModel.selectedEnvironment == null -> {
-                    Row(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        DockSpinner(size = 18.dp)
-                        DockText("Loading environments…", color = DockColors.TextSecondary)
-                    }
+            // Image actions
+            DockCard(contentPadding = PaddingValues(12.dp)) {
+                DockText("IMAGE ACTIONS", style = DockTypography.Caption2, color = DockColors.TextSecondary)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    DockPillButton(
+                        text = "Prune",
+                        icon = Icons.Rounded.AutoFixHigh,
+                        isLoading = store.activeActionId == "prune",
+                        enabled = !isPruning && appModel.selectedEnvironment != null,
+                        onClick = { pruneConfirm = ImagePruneMode.DANGLING },
+                        backgroundColor = DockColors.InnerSurface,
+                        contentColor = DockColors.TextPrimary,
+                        borderColor = DockColors.HairlineStrong,
+                        modifier = Modifier.weight(1f).height(40.dp)
+                    )
+                    DockPillButton(
+                        text = "Prune unused",
+                        icon = Icons.Rounded.AutoFixHigh,
+                        isLoading = store.activeActionId == "prune-unused",
+                        enabled = !isPruning && appModel.selectedEnvironment != null,
+                        onClick = { pruneConfirm = ImagePruneMode.ALL_UNUSED },
+                        backgroundColor = DockColors.AmberButtonBg,
+                        contentColor = DockColors.Orange,
+                        borderColor = DockColors.Orange.copy(alpha = 0.28f),
+                        modifier = Modifier.weight(1f).height(40.dp)
+                    )
                 }
-                store.isLoading && store.images.isEmpty() -> {
-                    Row(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        DockSpinner(size = 18.dp)
-                        DockText("Loading…", color = DockColors.TextSecondary)
+                Spacer(Modifier.height(8.dp))
+                DockPillButton(
+                    text = "Pull image",
+                    icon = Icons.Rounded.ArrowCircleDown,
+                    enabled = appModel.selectedEnvironment != null,
+                    onClick = { showPullSheet = true },
+                    backgroundColor = DockColors.Blue,
+                    contentColor = Color.White,
+                    borderColor = Color.Transparent,
+                    modifier = Modifier.fillMaxWidth().height(42.dp)
+                )
+            }
+
+            DockSearchBar(
+                query = searchText,
+                onQueryChange = { searchText = it },
+                placeholder = "Search images"
+            )
+
+            store.error?.let {
+                DockStatusBanner(it, DockColors.Red, DockColors.RedTintBg, Icons.Rounded.Warning)
+            }
+            store.listActionMessage?.let {
+                DockStatusBanner(it, DockColors.Green, DockColors.GreenTintBg, Icons.Rounded.CheckCircle)
+            }
+
+            DockGroupedSection(title = "Images") {
+                when {
+                    appModel.isLoadingEnvironments && appModel.selectedEnvironment == null -> {
+                        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            DockSpinner(size = 18.dp)
+                            DockText("Loading environments…", color = DockColors.TextSecondary)
+                        }
                     }
-                }
-                filteredImages.isEmpty() -> {
-                    val msg = when {
-                        searchText.trim().isNotEmpty() -> "No results for “${searchText.trim()}”"
-                        stateFilter == ImageStateFilter.ALL -> "No images"
-                        else -> "No images in ${stateFilter.title}"
+                    store.isLoading && store.images.isEmpty() -> {
+                        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            DockSpinner(size = 18.dp)
+                            DockText("Loading…", color = DockColors.TextSecondary)
+                        }
                     }
-                    DockText(msg, color = DockColors.TextSecondary, modifier = Modifier.padding(20.dp))
-                }
-                else -> {
-                    filteredImages.forEachIndexed { idx, img ->
-                        if (idx > 0) DockHairlineDivider(startIndent = 16.dp)
-                        val usage = repoUsage[img.repositoryKey]
-                        val partiallyUnused = usage != null && usage.first && usage.second
-                        ImageRow(
-                            image = img,
-                            isPartiallyUnused = partiallyUnused,
-                            onClick = { onSelectImage(img) }
-                        )
+                    filteredImages.isEmpty() -> {
+                        val msg = when {
+                            searchText.trim().isNotEmpty() -> "No results for “${searchText.trim()}”"
+                            stateFilter == ImageStateFilter.ALL -> "No images"
+                            else -> "No images in ${stateFilter.title}"
+                        }
+                        DockText(msg, color = DockColors.TextSecondary, modifier = Modifier.padding(16.dp))
+                    }
+                    else -> {
+                        filteredImages.forEachIndexed { idx, img ->
+                            if (idx > 0) DockHairlineDivider(startIndent = 14.dp)
+                            val usage = repoUsage[img.repositoryKey]
+                            val partiallyUnused = usage != null && usage.first && usage.second
+                            ImageRow(
+                                image = img,
+                                isPartiallyUnused = partiallyUnused,
+                                onClick = { onSelectImage(img) }
+                            )
+                        }
                     }
                 }
             }
@@ -285,9 +295,9 @@ private fun ImageRow(
                         Spacer(Modifier.width(8.dp))
                         Box(
                             modifier = Modifier
-                                .clip(CircleShape)
+                                .clip(RoundedCornerShape(5.dp))
                                 .background(DockColors.OrangeTintBg)
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
                         ) {
                             DockText(
                                 text = if (image.isUnused) "Unused" else "Some unused",
@@ -335,11 +345,11 @@ fun ImageDetailScreen(
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 110.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (!isCurrentScope) {
                 DockStatusBanner(
@@ -382,9 +392,9 @@ fun ImageDetailScreen(
 
             // Actions 2x2 Grid
             DockCard {
-                DockText("Actions", style = DockTypography.Headline)
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                DockText("ACTIONS", style = DockTypography.Caption2, color = DockColors.TextSecondary)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     DockActionGridTile(
                         title = "Scan",
                         icon = Icons.Rounded.Security,
@@ -403,13 +413,13 @@ fun ImageDetailScreen(
                     )
                     DockActionGridTile(
                         title = "Tag",
-                        icon = Icons.Rounded.Label,
+                        icon = Icons.AutoMirrored.Rounded.Label,
                         enabled = isCurrentScope,
                         onClick = { showTagSheet = true },
                         modifier = Modifier.weight(1f)
                     )
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     DockActionGridTile(
                         title = "Pull",

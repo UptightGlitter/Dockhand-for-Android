@@ -9,6 +9,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.runtime.*
@@ -91,7 +93,7 @@ fun StackDetailScreen(
             onBack = onBack,
             trailing = {
                 DockCircleIconButton(
-                    icon = Icons.Rounded.Label,
+                    icon = Icons.AutoMirrored.Rounded.Label,
                     contentDescription = "Manage tags",
                     enabled = isCurrentScope,
                     onClick = { showTagManager = true }
@@ -101,11 +103,11 @@ fun StackDetailScreen(
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 110.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Stack Hero Card (matches stacks.png!)
             DockCard {
@@ -394,21 +396,21 @@ private fun StackServiceCard(
     onOpenUrl: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(10.dp)
     val isRunning = container.state.normalizedDockhandState == "running"
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(DockColors.CardSurfaceElevated)
+            .background(DockColors.InnerSurface)
             .border(1.dp, DockColors.Hairline, shape)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             Column(modifier = Modifier.weight(1f)) {
-                DockText(container.name, style = DockTypography.Headline.copy(fontSize = 16.5.sp))
+                DockText(container.name, style = DockTypography.Headline)
                 if (container.service.isNotEmpty()) {
                     DockText(container.service, style = DockTypography.Subheadline, color = DockColors.TextSecondary)
                 }
@@ -490,14 +492,14 @@ private fun StackServiceCard(
                 icon = Icons.Rounded.Terminal,
                 enabled = isCurrentScope && container.canOpenShell,
                 onClick = onOpenShell,
-                modifier = Modifier.weight(1f).height(42.dp)
+                modifier = Modifier.weight(1f).height(40.dp)
             )
             DockPillButton(
                 text = "Logs",
-                icon = Icons.Rounded.Notes,
+                icon = Icons.AutoMirrored.Rounded.Notes,
                 enabled = isCurrentScope,
                 onClick = onOpenLogs,
-                modifier = Modifier.weight(1f).height(42.dp)
+                modifier = Modifier.weight(1f).height(40.dp)
             )
         }
     }

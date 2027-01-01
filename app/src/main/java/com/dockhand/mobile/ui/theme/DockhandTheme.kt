@@ -7,88 +7,89 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * Faithful dark design tokens mirroring Dockhand Mobile (iOS).
- * Pure OLED black canvas, translucent dark cards with hairline glass borders,
- * iOS system semantic accents, and zero Material Design styling.
+ * DevOps Dark design tokens inspired by Dockhand Web / GitHub Dark / Linear.
+ * Grounded surfaces, sharp 10-12dp corners, crisp borders, and zero Material 3 or iOS bubbles.
  */
 object DockColors {
-    val Background = Color(0xFF000000)
-    val BackgroundElevated = Color(0xFF0B0D14)
-    val CardSurface = Color(0xFF161618)
-    val CardSurfaceElevated = Color(0xFF1C1C1E)
-    val InnerSurface = Color(0xFF252528)
-    val InnerSurfaceStrong = Color(0xFF2C2C2E)
-    val GlassBarSurface = Color(0xEB18181B)
-    val GlassHighlight = Color(0x24FFFFFF)
-    val Hairline = Color(0x16FFFFFF)
-    val HairlineStrong = Color(0x24FFFFFF)
-    val Separator = Color(0x14FFFFFF)
+    val Background = Color(0xFF0A0D12)
+    val BackgroundElevated = Color(0xFF0E121A)
+    val TopBarSurface = Color(0xFF0E121A)
+    val BottomBarSurface = Color(0xFF0E121A)
+    val CardSurface = Color(0xFF121721)
+    val CardSurfaceElevated = Color(0xFF161C28)
+    val InnerSurface = Color(0xFF181F2C)
+    val InnerSurfaceStrong = Color(0xFF212A3B)
+    val GlassBarSurface = Color(0xFF0E121A)
+    val GlassHighlight = Color(0x18FFFFFF)
+    val Hairline = Color(0xFF202837)
+    val HairlineStrong = Color(0xFF2C3649)
+    val Separator = Color(0xFF1C2331)
 
-    val TextPrimary = Color(0xFFFFFFFF)
-    val TextSecondary = Color(0xFF98989F)
-    val TextTertiary = Color(0xFF636366)
+    val TextPrimary = Color(0xFFF0F4F8)
+    val TextSecondary = Color(0xFF8B96A8)
+    val TextTertiary = Color(0xFF5A6577)
 
-    val Blue = Color(0xFF0A84FF)
-    val BlueDeep = Color(0xFF007AFF)
-    val BlueTintBg = Color(0x240A84FF)
+    val Blue = Color(0xFF3B82F6)
+    val BlueDeep = Color(0xFF2563EB)
+    val BlueTintBg = Color(0x1F3B82F6)
 
-    val Green = Color(0xFF30D158)
-    val GreenTintBg = Color(0x2430D158)
+    val Green = Color(0xFF22C55E)
+    val GreenTintBg = Color(0x1E22C55E)
 
-    val Orange = Color(0xFFFF9F0A)
-    val OrangeTintBg = Color(0x26FF9F0A)
-    val AmberButtonBg = Color(0xFF3D240B)
+    val Orange = Color(0xFFF59E0B)
+    val OrangeTintBg = Color(0x20F59E0B)
+    val AmberButtonBg = Color(0xFF291D0B)
 
-    val Red = Color(0xFFFF453A)
-    val RedTintBg = Color(0x24FF453A)
-    val DestructiveSurface = Color(0xFF271819)
+    val Red = Color(0xFFEF4444)
+    val RedTintBg = Color(0x1FEF4444)
+    val DestructiveSurface = Color(0xFF261418)
 
-    val Purple = Color(0xFFBF5AF2)
-    val Pink = Color(0xFFFF375F)
+    val Purple = Color(0xFFA855F7)
+    val Pink = Color(0xFFEC4899)
 }
 
 object DockTypography {
     val LargeTitle = TextStyle(
-        fontSize = 34.sp,
-        lineHeight = 40.sp,
-        fontWeight = FontWeight.Bold,
-        color = DockColors.TextPrimary,
-        letterSpacing = (-0.4).sp
-    )
-    val Title2 = TextStyle(
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
         fontWeight = FontWeight.Bold,
         color = DockColors.TextPrimary,
         letterSpacing = (-0.2).sp
     )
-    val Title3 = TextStyle(
+    val Title2 = TextStyle(
         fontSize = 19.sp,
         lineHeight = 24.sp,
+        fontWeight = FontWeight.Bold,
+        color = DockColors.TextPrimary,
+        letterSpacing = (-0.15).sp
+    )
+    val Title3 = TextStyle(
+        fontSize = 17.sp,
+        lineHeight = 22.sp,
         fontWeight = FontWeight.SemiBold,
         color = DockColors.TextPrimary
     )
     val Headline = TextStyle(
-        fontSize = 16.sp,
-        lineHeight = 21.sp,
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
         fontWeight = FontWeight.SemiBold,
         color = DockColors.TextPrimary
     )
     val Body = TextStyle(
-        fontSize = 15.sp,
+        fontSize = 14.5.sp,
         lineHeight = 20.sp,
         fontWeight = FontWeight.Normal,
         color = DockColors.TextPrimary
     )
     val Subheadline = TextStyle(
-        fontSize = 14.sp,
-        lineHeight = 19.sp,
+        fontSize = 13.5.sp,
+        lineHeight = 18.sp,
         fontWeight = FontWeight.Normal,
         color = DockColors.TextPrimary
     )
     val Footnote = TextStyle(
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
+        fontSize = 12.5.sp,
+        lineHeight = 17.sp,
         fontWeight = FontWeight.Normal,
         color = DockColors.TextSecondary
     )
@@ -102,7 +103,8 @@ object DockTypography {
         fontSize = 11.sp,
         lineHeight = 14.sp,
         fontWeight = FontWeight.SemiBold,
-        color = DockColors.TextSecondary
+        color = DockColors.TextSecondary,
+        letterSpacing = 0.4.sp
     )
     val Mono = TextStyle(
         fontSize = 13.sp,

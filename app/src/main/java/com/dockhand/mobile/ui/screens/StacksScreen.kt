@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -100,10 +101,6 @@ fun StacksScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(DockColors.Background)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 110.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         DockLargeTopHeader(
             title = "Stacks",
@@ -114,14 +111,14 @@ fun StacksScreen(
                     enabled = canMutate,
                     onClick = { showGitBrowser = true }
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(6.dp))
                 DockCircleIconButton(
                     icon = Icons.Rounded.Add,
                     contentDescription = "Create stack",
                     enabled = canMutate,
                     onClick = { showCreateStack = true }
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(6.dp))
                 DockCircleIconButton(
                     icon = Icons.Rounded.FilterList,
                     contentDescription = "Filter, sort, and tags",
@@ -131,87 +128,96 @@ fun StacksScreen(
             }
         )
 
-        EnvironmentHeaderBar(appModel)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            EnvironmentHeaderBar(appModel)
 
-        DockSearchBar(
-            query = searchText,
-            onQueryChange = { searchText = it },
-            placeholder = "Search stacks"
-        )
+            DockSearchBar(
+                query = searchText,
+                onQueryChange = { searchText = it },
+                placeholder = "Search stacks"
+            )
 
-        store.error?.let {
-            DockStatusBanner(it, DockColors.Red, DockColors.RedTintBg, Icons.Rounded.Warning)
-        }
+            store.error?.let {
+                DockStatusBanner(it, DockColors.Red, DockColors.RedTintBg, Icons.Rounded.Warning)
+            }
 
-        if (tagFilter != null || stateFilter != DockhandStateFilter.All) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                tagFilter?.let { tf ->
-                    DockClickableSurface(
-                        onClick = { tagFilter = null },
-                        shape = CircleShape,
-                        backgroundColor = DockColors.BlueTintBg,
-                        borderColor = DockColors.Blue.copy(alpha = 0.3f)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            if (tagFilter != null || stateFilter != DockhandStateFilter.All) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    tagFilter?.let { tf ->
+                        DockClickableSurface(
+                            onClick = { tagFilter = null },
+                            shape = RoundedCornerShape(7.dp),
+                            backgroundColor = DockColors.BlueTintBg,
+                            borderColor = DockColors.Blue.copy(alpha = 0.35f)
                         ) {
-                            DockText(tf, style = DockTypography.Caption, color = DockColors.Blue)
-                            DockIcon(Icons.Rounded.Close, tint = DockColors.Blue, size = 14.dp)
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                DockText(tf, style = DockTypography.Caption, color = DockColors.Blue)
+                                DockIcon(Icons.Rounded.Close, tint = DockColors.Blue, size = 14.dp)
+                            }
                         }
                     }
-                }
-                if (stateFilter != DockhandStateFilter.All) {
-                    DockClickableSurface(
-                        onClick = { stateFilter = DockhandStateFilter.All },
-                        shape = CircleShape,
-                        backgroundColor = DockColors.BlueTintBg,
-                        borderColor = DockColors.Blue.copy(alpha = 0.3f)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    if (stateFilter != DockhandStateFilter.All) {
+                        DockClickableSurface(
+                            onClick = { stateFilter = DockhandStateFilter.All },
+                            shape = RoundedCornerShape(7.dp),
+                            backgroundColor = DockColors.BlueTintBg,
+                            borderColor = DockColors.Blue.copy(alpha = 0.35f)
                         ) {
-                            DockText(stateFilter.title, style = DockTypography.Caption, color = DockColors.Blue)
-                            DockIcon(Icons.Rounded.Close, tint = DockColors.Blue, size = 14.dp)
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                DockText(stateFilter.title, style = DockTypography.Caption, color = DockColors.Blue)
+                                DockIcon(Icons.Rounded.Close, tint = DockColors.Blue, size = 14.dp)
+                            }
                         }
                     }
                 }
             }
-        }
 
-        DockGroupedSection(title = "Stacks") {
-            when {
-                appModel.isLoadingEnvironments && appModel.selectedEnvironment == null -> {
-                    Row(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        DockSpinner(size = 18.dp)
-                        DockText("Loading environments…", color = DockColors.TextSecondary)
+            DockGroupedSection(title = "Stacks") {
+                when {
+                    appModel.isLoadingEnvironments && appModel.selectedEnvironment == null -> {
+                        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            DockSpinner(size = 18.dp)
+                            DockText("Loading environments…", color = DockColors.TextSecondary)
+                        }
                     }
-                }
-                store.isLoading && store.stacks.isEmpty() -> {
-                    Row(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        DockSpinner(size = 18.dp)
-                        DockText("Loading…", color = DockColors.TextSecondary)
+                    store.isLoading && store.stacks.isEmpty() -> {
+                        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            DockSpinner(size = 18.dp)
+                            DockText("Loading…", color = DockColors.TextSecondary)
+                        }
                     }
-                }
-                store.error == null && filteredStacks.isEmpty() -> {
-                    val emptyMsg = when {
-                        searchText.trim().isNotEmpty() -> "No results for “${searchText.trim()}”"
-                        stateFilter == DockhandStateFilter.All -> "No stacks"
-                        else -> "No stacks in ${stateFilter.title}"
+                    store.error == null && filteredStacks.isEmpty() -> {
+                        val emptyMsg = when {
+                            searchText.trim().isNotEmpty() -> "No results for “${searchText.trim()}”"
+                            stateFilter == DockhandStateFilter.All -> "No stacks"
+                            else -> "No stacks in ${stateFilter.title}"
+                        }
+                        DockText(emptyMsg, color = DockColors.TextSecondary, modifier = Modifier.padding(16.dp))
                     }
-                    DockText(emptyMsg, color = DockColors.TextSecondary, modifier = Modifier.padding(20.dp))
-                }
-                else -> {
-                    filteredStacks.forEachIndexed { idx, stack ->
-                        if (idx > 0) DockHairlineDivider(startIndent = 16.dp)
-                        StackRow(
-                            stack = stack,
-                            tags = store.tags.visible(stack),
-                            onClick = { onSelectStack(stack) }
-                        )
+                    else -> {
+                        filteredStacks.forEachIndexed { idx, stack ->
+                            if (idx > 0) DockHairlineDivider(startIndent = 14.dp)
+                            StackRow(
+                                stack = stack,
+                                tags = store.tags.visible(stack),
+                                onClick = { onSelectStack(stack) }
+                            )
+                        }
                     }
                 }
             }
@@ -236,7 +242,7 @@ fun StacksScreen(
             )
             DockMenuItem(
                 title = "Manage tags",
-                icon = Icons.Rounded.Label,
+                icon = Icons.AutoMirrored.Rounded.Label,
                 onClick = {
                     showFilterMenu = false
                     showTagManager = true
@@ -379,9 +385,9 @@ private fun StackRow(
                     if (stack.isGitStack) {
                         Box(
                             modifier = Modifier
-                                .clip(CircleShape)
-                                .background(DockColors.InnerSurface)
-                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(DockColors.BlueTintBg)
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             DockText("Git", style = DockTypography.Caption2, color = DockColors.Blue)
                         }
@@ -408,15 +414,15 @@ fun StackTagBadgesRow(tags: List<StackTag>) {
             val tint = Color(StackTag.colorHex(tag.color))
             Row(
                 modifier = Modifier
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(6.dp))
                     .background(tint.copy(alpha = 0.16f))
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                    .padding(horizontal = 7.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(7.dp)
+                        .size(6.dp)
                         .clip(CircleShape)
                         .background(tint)
                 )

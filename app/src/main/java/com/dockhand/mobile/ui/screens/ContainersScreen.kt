@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -79,10 +80,6 @@ fun ContainersScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(DockColors.Background)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 110.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         DockLargeTopHeader(
             title = "Containers",
@@ -97,7 +94,7 @@ fun ContainersScreen(
                         }
                     }
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(6.dp))
                 DockCircleIconButton(
                     icon = Icons.Rounded.FilterList,
                     contentDescription = "Filter and sort",
@@ -107,68 +104,77 @@ fun ContainersScreen(
             }
         )
 
-        EnvironmentHeaderBar(appModel)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            EnvironmentHeaderBar(appModel)
 
-        DockSearchBar(
-            query = searchText,
-            onQueryChange = { searchText = it },
-            placeholder = "Search containers"
-        )
+            DockSearchBar(
+                query = searchText,
+                onQueryChange = { searchText = it },
+                placeholder = "Search containers"
+            )
 
-        store.error?.let {
-            DockStatusBanner(it, DockColors.Red, DockColors.RedTintBg, Icons.Rounded.Warning)
-        }
+            store.error?.let {
+                DockStatusBanner(it, DockColors.Red, DockColors.RedTintBg, Icons.Rounded.Warning)
+            }
 
-        if (stateFilter != ContainerListFilter.All) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DockClickableSurface(
-                    onClick = { stateFilter = ContainerListFilter.All },
-                    shape = CircleShape,
-                    backgroundColor = DockColors.BlueTintBg,
-                    borderColor = DockColors.Blue.copy(alpha = 0.3f)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+            if (stateFilter != ContainerListFilter.All) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DockClickableSurface(
+                        onClick = { stateFilter = ContainerListFilter.All },
+                        shape = RoundedCornerShape(7.dp),
+                        backgroundColor = DockColors.BlueTintBg,
+                        borderColor = DockColors.Blue.copy(alpha = 0.35f)
                     ) {
-                        DockText(stateFilter.title, style = DockTypography.Caption, color = DockColors.Blue)
-                        DockIcon(Icons.Rounded.Close, tint = DockColors.Blue, size = 14.dp)
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            DockText(stateFilter.title, style = DockTypography.Caption, color = DockColors.Blue)
+                            DockIcon(Icons.Rounded.Close, tint = DockColors.Blue, size = 14.dp)
+                        }
                     }
                 }
             }
-        }
 
-        DockGroupedSection(title = "Containers") {
-            when {
-                appModel.isLoadingEnvironments && appModel.selectedEnvironment == nilOrNull() -> {
-                    Row(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        DockSpinner(size = 18.dp)
-                        DockText("Loading environments…", color = DockColors.TextSecondary)
+            DockGroupedSection(title = "Containers") {
+                when {
+                    appModel.isLoadingEnvironments && appModel.selectedEnvironment == nilOrNull() -> {
+                        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            DockSpinner(size = 18.dp)
+                            DockText("Loading environments…", color = DockColors.TextSecondary)
+                        }
                     }
-                }
-                store.isLoading && store.containers.isEmpty() -> {
-                    Row(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        DockSpinner(size = 18.dp)
-                        DockText("Loading…", color = DockColors.TextSecondary)
+                    store.isLoading && store.containers.isEmpty() -> {
+                        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            DockSpinner(size = 18.dp)
+                            DockText("Loading…", color = DockColors.TextSecondary)
+                        }
                     }
-                }
-                filteredContainers.isEmpty() -> {
-                    val emptyMsg = when {
-                        searchText.trim().isNotEmpty() -> "No results for “${searchText.trim()}”"
-                        stateFilter == ContainerListFilter.All -> "No containers"
-                        else -> "No containers in ${stateFilter.title}"
+                    filteredContainers.isEmpty() -> {
+                        val emptyMsg = when {
+                            searchText.trim().isNotEmpty() -> "No results for “${searchText.trim()}”"
+                            stateFilter == ContainerListFilter.All -> "No containers"
+                            else -> "No containers in ${stateFilter.title}"
+                        }
+                        DockText(emptyMsg, color = DockColors.TextSecondary, modifier = Modifier.padding(16.dp))
                     }
-                    DockText(emptyMsg, color = DockColors.TextSecondary, modifier = Modifier.padding(20.dp))
-                }
-                else -> {
-                    filteredContainers.forEachIndexed { idx, container ->
-                        if (idx > 0) DockHairlineDivider(startIndent = 16.dp)
-                        ContainerRow(
-                            container = container,
-                            hasUpdate = store.pendingUpdate(container) != null,
-                            onClick = { onSelectContainer(container) }
-                        )
+                    else -> {
+                        filteredContainers.forEachIndexed { idx, container ->
+                            if (idx > 0) DockHairlineDivider(startIndent = 14.dp)
+                            ContainerRow(
+                                container = container,
+                                hasUpdate = store.pendingUpdate(container) != null,
+                                onClick = { onSelectContainer(container) }
+                            )
+                        }
                     }
                 }
             }
@@ -272,9 +278,9 @@ private fun ContainerRow(
                         if (hasUpdate) {
                             Row(
                                 modifier = Modifier
-                                    .clip(CircleShape)
+                                    .clip(RoundedCornerShape(5.dp))
                                     .background(DockColors.BlueTintBg)
-                                    .padding(horizontal = 7.dp, vertical = 2.dp),
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
@@ -350,11 +356,11 @@ fun ContainerDetailScreen(
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 110.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Hero card
             DockCard {
@@ -410,15 +416,15 @@ fun ContainerDetailScreen(
 
             // Actions Card (3 + 2 grid)
             DockCard {
-                DockText("Actions", style = DockTypography.Headline)
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                DockText("ACTIONS", style = DockTypography.Caption2, color = DockColors.TextSecondary)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     ContainerActionTile(ContainerAction.START, "Start", Icons.Rounded.PlayArrow, liveContainer, isCurrentScope, store, appModel, Modifier.weight(1f))
                     ContainerActionTile(ContainerAction.STOP, "Stop", Icons.Rounded.Stop, liveContainer, isCurrentScope, store, appModel, Modifier.weight(1f))
                     ContainerActionTile(ContainerAction.RESTART, "Restart", Icons.Rounded.Refresh, liveContainer, isCurrentScope, store, appModel, Modifier.weight(1f))
                 }
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     ContainerActionTile(ContainerAction.PAUSE, "Pause", Icons.Rounded.Pause, liveContainer, isCurrentScope, store, appModel, Modifier.weight(1f))
                     ContainerActionTile(ContainerAction.UNPAUSE, "Resume", Icons.Rounded.PlayArrow, liveContainer, isCurrentScope, store, appModel, Modifier.weight(1f))
                     Spacer(Modifier.weight(1f))
@@ -429,16 +435,16 @@ fun ContainerDetailScreen(
             DockClickableSurface(
                 onClick = { onOpenShell(liveContainer.id, liveContainer.name) },
                 enabled = isCurrentScope && liveContainer.canOpenShell,
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(12.dp),
                 backgroundColor = DockColors.CardSurface,
                 borderColor = DockColors.Hairline,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(18.dp),
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    DockIcon(Icons.Rounded.Terminal, tint = DockColors.TextPrimary, size = 20.dp)
+                    DockIcon(Icons.Rounded.Terminal, tint = DockColors.TextPrimary, size = 19.dp)
                     Spacer(Modifier.width(12.dp))
                     DockText("Open Shell", style = DockTypography.Headline, modifier = Modifier.weight(1f))
                     DockChevron()
@@ -448,16 +454,16 @@ fun ContainerDetailScreen(
             DockClickableSurface(
                 onClick = { onOpenLogs(liveContainer.id, liveContainer.name) },
                 enabled = isCurrentScope,
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(12.dp),
                 backgroundColor = DockColors.CardSurface,
                 borderColor = DockColors.Hairline,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(18.dp),
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    DockIcon(Icons.Rounded.Notes, tint = DockColors.TextPrimary, size = 20.dp)
+                    DockIcon(Icons.AutoMirrored.Rounded.Notes, tint = DockColors.TextPrimary, size = 19.dp)
                     Spacer(Modifier.width(12.dp))
                     DockText("View Logs", style = DockTypography.Headline, modifier = Modifier.weight(1f))
                     DockChevron()
@@ -532,13 +538,13 @@ fun ExposedPortsSection(
                         DockClickableSurface(
                             onClick = { if (url != null) onOpenUrl(url) },
                             enabled = url != null,
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(8.dp),
                             backgroundColor = DockColors.InnerSurface,
                             borderColor = DockColors.Hairline,
                             modifier = Modifier.weight(1f)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {

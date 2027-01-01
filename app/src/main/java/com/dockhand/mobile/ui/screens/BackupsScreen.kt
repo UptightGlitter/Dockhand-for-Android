@@ -64,11 +64,11 @@ fun BackupsScreen(
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 110.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             EnvironmentHeaderBar(appModel)
 
@@ -82,13 +82,13 @@ fun BackupsScreen(
                 }
                 DockClickableSurface(
                     onClick = { showDestinations = true },
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(12.dp),
                     backgroundColor = DockColors.CardSurface,
                     borderColor = DockColors.Hairline,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(18.dp),
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         DockIcon(Icons.Rounded.CloudQueue, tint = DockColors.Blue, size = 20.dp)
@@ -227,11 +227,11 @@ private fun BackupDestinationsScreen(
         DockDetailTopBar(title = "Destinations", onBack = onBack)
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 110.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             store.error?.let { DockStatusBanner(it, DockColors.Red, DockColors.RedTintBg, Icons.Rounded.Warning) }
             store.actionMessage?.let { DockStatusBanner(it, DockColors.Green, DockColors.GreenTintBg, Icons.Rounded.CheckCircle) }
@@ -337,11 +337,11 @@ private fun BackupConfigDetailScreen(
         DockDetailTopBar(title = config?.targetName ?: "Backup", onBack = onBack)
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 110.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             config?.let { cfg ->
                 DockCard {

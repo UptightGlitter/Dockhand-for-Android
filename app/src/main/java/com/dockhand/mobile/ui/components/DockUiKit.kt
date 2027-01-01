@@ -13,7 +13,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -76,10 +75,10 @@ fun DockIcon(
 @Composable
 fun DockCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 24.dp,
+    cornerRadius: Dp = 12.dp,
     backgroundColor: Color = DockColors.CardSurface,
     borderColor: Color = DockColors.Hairline,
-    contentPadding: PaddingValues = PaddingValues(18.dp),
+    contentPadding: PaddingValues = PaddingValues(14.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(cornerRadius)
@@ -104,13 +103,13 @@ fun DockGroupedSection(
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (!title.isNullOrBlank()) {
             DockText(
-                text = title,
-                style = DockTypography.Subheadline.copy(fontWeight = FontWeight.Medium),
+                text = title.uppercase(),
+                style = DockTypography.Caption2,
                 color = DockColors.TextSecondary,
-                modifier = Modifier.padding(start = 10.dp)
+                modifier = Modifier.padding(start = 4.dp)
             )
         }
-        val shape = RoundedCornerShape(24.dp)
+        val shape = RoundedCornerShape(12.dp)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -124,7 +123,7 @@ fun DockGroupedSection(
                 text = footer,
                 style = DockTypography.Caption,
                 color = DockColors.TextSecondary,
-                modifier = Modifier.padding(horizontal = 10.dp)
+                modifier = Modifier.padding(horizontal = 4.dp)
             )
         }
     }
@@ -139,7 +138,7 @@ fun DockHairlineDivider(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = startIndent)
-            .height(0.75.dp)
+            .height(1.dp)
             .background(DockColors.Separator)
     )
 }
@@ -149,18 +148,16 @@ fun DockClickableSurface(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = RoundedCornerShape(16.dp),
+    shape: Shape = RoundedCornerShape(10.dp),
     backgroundColor: Color = Color.Transparent,
     borderColor: Color = Color.Transparent,
     content: @Composable BoxScope.() -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed && enabled) 0.975f else 1f, label = "pressScale")
     Box(
         modifier = modifier
-            .scale(scale)
-            .alpha(if (enabled) (if (pressed) 0.78f else 1f) else 0.42f)
+            .alpha(if (enabled) (if (pressed) 0.72f else 1f) else 0.40f)
             .clip(shape)
             .background(backgroundColor)
             .then(if (borderColor != Color.Transparent) Modifier.border(1.dp, borderColor, shape) else Modifier)
@@ -182,21 +179,21 @@ fun DockCircleIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     tint: Color = DockColors.TextPrimary,
-    size: Dp = 40.dp
+    size: Dp = 36.dp
 ) {
     DockClickableSurface(
         onClick = onClick,
         enabled = enabled,
-        shape = CircleShape,
-        backgroundColor = DockColors.CardSurfaceElevated,
-        borderColor = DockColors.HairlineStrong,
+        shape = RoundedCornerShape(9.dp),
+        backgroundColor = DockColors.InnerSurface,
+        borderColor = DockColors.Hairline,
         modifier = modifier.size(size)
     ) {
         DockIcon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tint,
-            size = 20.dp,
+            size = 19.dp,
             modifier = Modifier.align(Alignment.Center)
         )
     }
@@ -212,33 +209,33 @@ fun DockPillButton(
     isLoading: Boolean = false,
     backgroundColor: Color = DockColors.InnerSurface,
     contentColor: Color = DockColors.TextPrimary,
-    borderColor: Color = DockColors.Hairline
+    borderColor: Color = DockColors.HairlineStrong
 ) {
     DockClickableSurface(
         onClick = onClick,
         enabled = enabled && !isLoading,
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(10.dp),
         backgroundColor = backgroundColor,
         borderColor = borderColor,
-        modifier = modifier.height(48.dp)
+        modifier = modifier.height(44.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 18.dp),
+                .padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (isLoading) {
-                DockSpinner(size = 18.dp, color = contentColor)
+                DockSpinner(size = 17.dp, color = contentColor)
             } else {
                 if (icon != null) {
-                    DockIcon(icon, tint = contentColor, size = 18.dp)
+                    DockIcon(icon, tint = contentColor, size = 17.dp)
                     Spacer(Modifier.width(8.dp))
                 }
                 DockText(
                     text = text,
-                    style = DockTypography.Headline.copy(fontSize = 15.sp),
+                    style = DockTypography.Headline.copy(fontSize = 14.sp),
                     color = contentColor,
                     maxLines = 1
                 )
@@ -259,7 +256,7 @@ fun DockActionGridTile(
     destructive: Boolean = false
 ) {
     val bg = when {
-        prominent -> DockColors.Blue
+        prominent -> DockColors.BlueDeep
         destructive -> DockColors.DestructiveSurface
         else -> DockColors.InnerSurface
     }
@@ -269,17 +266,17 @@ fun DockActionGridTile(
         else -> DockColors.TextPrimary
     }
     val border = when {
-        prominent -> Color.Transparent
-        destructive -> DockColors.Red.copy(alpha = 0.22f)
-        else -> DockColors.Hairline
+        prominent -> DockColors.Blue
+        destructive -> DockColors.Red.copy(alpha = 0.28f)
+        else -> DockColors.HairlineStrong
     }
     DockClickableSurface(
         onClick = onClick,
         enabled = enabled && !isLoading,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(10.dp),
         backgroundColor = bg,
         borderColor = border,
-        modifier = modifier.height(68.dp)
+        modifier = modifier.height(58.dp)
     ) {
         Column(
             modifier = Modifier
@@ -289,14 +286,14 @@ fun DockActionGridTile(
             verticalArrangement = Arrangement.Center
         ) {
             if (isLoading) {
-                DockSpinner(size = 18.dp, color = fg)
+                DockSpinner(size = 17.dp, color = fg)
             } else {
-                DockIcon(icon, tint = fg, size = 20.dp)
+                DockIcon(icon, tint = fg, size = 18.dp)
             }
-            Spacer(Modifier.height(5.dp))
+            Spacer(Modifier.height(4.dp))
             DockText(
                 text = title,
-                style = DockTypography.Caption.copy(fontWeight = FontWeight.Medium),
+                style = DockTypography.Caption.copy(fontWeight = FontWeight.Medium, fontSize = 11.5.sp),
                 color = fg,
                 maxLines = 1
             )
@@ -307,15 +304,15 @@ fun DockActionGridTile(
 @Composable
 fun DockSpinner(
     modifier: Modifier = Modifier,
-    size: Dp = 20.dp,
+    size: Dp = 18.dp,
     color: Color = DockColors.TextSecondary,
-    strokeWidth: Dp = 2.2.dp
+    strokeWidth: Dp = 2.dp
 ) {
     val transition = rememberInfiniteTransition(label = "spinner")
     val angle by transition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing)),
+        animationSpec = infiniteRepeatable(tween(850, easing = LinearEasing)),
         label = "angle"
     )
     Canvas(modifier = modifier.size(size)) {
@@ -349,14 +346,14 @@ fun DockProgressBar(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(3.dp))
             .background(trackColor)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxHeight()
                 .fillMaxWidth(clamped)
-                .clip(CircleShape)
+                .clip(RoundedCornerShape(3.dp))
                 .background(tint)
         )
     }
@@ -370,29 +367,30 @@ fun DockToggle(
     enabled: Boolean = true
 ) {
     val trackColor by animateColorAsState(
-        if (checked) DockColors.Green else Color(0xFF39393D),
+        if (checked) DockColors.Blue else DockColors.InnerSurfaceStrong,
         label = "toggleTrack"
     )
-    val thumbOffset by animateDpAsState(if (checked) 20.dp else 0.dp, label = "toggleThumb")
+    val thumbOffset by animateDpAsState(if (checked) 18.dp else 0.dp, label = "toggleThumb")
     val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .alpha(if (enabled) 1f else 0.45f)
-            .size(width = 50.dp, height = 30.dp)
-            .clip(CircleShape)
+            .size(width = 44.dp, height = 26.dp)
+            .clip(RoundedCornerShape(13.dp))
             .background(trackColor)
+            .border(1.dp, if (checked) DockColors.Blue else DockColors.HairlineStrong, RoundedCornerShape(13.dp))
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 enabled = enabled
             ) { onCheckedChange(!checked) }
-            .padding(2.dp),
+            .padding(3.dp),
         contentAlignment = Alignment.CenterStart
     ) {
         Box(
             modifier = Modifier
                 .offset(x = thumbOffset)
-                .size(26.dp)
+                .size(20.dp)
                 .clip(CircleShape)
                 .background(Color.White)
         )
@@ -407,27 +405,25 @@ fun <T> DockSegmentedControl(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(9.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
             .background(DockColors.InnerSurface)
+            .border(1.dp, DockColors.Hairline, shape)
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         options.forEach { option ->
             val isSelected = option == selected
-            val segShape = RoundedCornerShape(9.dp)
+            val segShape = RoundedCornerShape(7.dp)
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .height(32.dp)
                     .clip(segShape)
-                    .background(if (isSelected) DockColors.InnerSurfaceStrong else Color.Transparent)
-                    .then(
-                        if (isSelected) Modifier.border(0.75.dp, DockColors.HairlineStrong, segShape) else Modifier
-                    )
+                    .background(if (isSelected) DockColors.BlueDeep else Color.Transparent)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
@@ -438,9 +434,9 @@ fun <T> DockSegmentedControl(
                     text = label(option),
                     style = DockTypography.Caption.copy(
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        fontSize = 13.sp
+                        fontSize = 12.5.sp
                     ),
-                    color = if (isSelected) DockColors.TextPrimary else DockColors.TextSecondary,
+                    color = if (isSelected) Color.White else DockColors.TextSecondary,
                     maxLines = 1
                 )
             }
@@ -455,13 +451,13 @@ fun DockSearchBar(
     placeholder: String,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(10.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(42.dp)
+            .height(40.dp)
             .clip(shape)
-            .background(DockColors.CardSurfaceElevated)
+            .background(DockColors.CardSurface)
             .border(1.dp, DockColors.Hairline, shape)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -490,7 +486,7 @@ fun DockSearchBar(
             Spacer(Modifier.width(6.dp))
             DockClickableSurface(
                 onClick = { onQueryChange("") },
-                shape = CircleShape,
+                shape = RoundedCornerShape(6.dp),
                 backgroundColor = DockColors.InnerSurfaceStrong,
                 modifier = Modifier.size(22.dp)
             ) {
@@ -521,23 +517,23 @@ fun DockTextField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     enabled: Boolean = true
 ) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         if (!label.isNullOrBlank()) {
             DockText(
                 text = label,
                 style = DockTypography.Caption,
                 color = DockColors.TextSecondary,
-                modifier = Modifier.padding(start = 4.dp)
+                modifier = Modifier.padding(start = 2.dp)
             )
         }
-        val shape = RoundedCornerShape(14.dp)
+        val shape = RoundedCornerShape(9.dp)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape)
                 .background(DockColors.InnerSurface)
-                .border(1.dp, DockColors.Hairline, shape)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .border(1.dp, DockColors.HairlineStrong, shape)
+                .padding(horizontal = 12.dp, vertical = 11.dp),
             contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart
         ) {
             if (value.isEmpty()) {
@@ -566,6 +562,9 @@ fun DockTextField(
     }
 }
 
+/**
+ * Compact docked Android Top App Bar for detail screens.
+ */
 @Composable
 fun DockDetailTopBar(
     title: String,
@@ -573,32 +572,51 @@ fun DockDetailTopBar(
     modifier: Modifier = Modifier,
     trailing: (@Composable RowScope.() -> Unit)? = null
 ) {
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
+            .background(DockColors.TopBarSurface)
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        DockCircleIconButton(
-            icon = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-            contentDescription = "Back",
-            onClick = onBack
-        )
-        Spacer(Modifier.width(12.dp))
-        DockText(
-            text = title,
-            style = DockTypography.Headline.copy(fontSize = 17.sp),
-            maxLines = 1,
-            modifier = Modifier.weight(1f)
-        )
-        if (trailing != null) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            DockClickableSurface(
+                onClick = onBack,
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.size(38.dp)
+            ) {
+                DockIcon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = "Back",
+                    tint = DockColors.TextPrimary,
+                    size = 21.dp,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
             Spacer(Modifier.width(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = trailing)
+            DockText(
+                text = title,
+                style = DockTypography.Title3,
+                maxLines = 1,
+                modifier = Modifier.weight(1f)
+            )
+            if (trailing != null) {
+                Spacer(Modifier.width(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), content = trailing)
+            }
         }
+        DockHairlineDivider()
     }
 }
 
+/**
+ * Compact docked Android Top App Bar for top-level tabs.
+ */
 @Composable
 fun DockLargeTopHeader(
     title: String,
@@ -608,25 +626,31 @@ fun DockLargeTopHeader(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .background(DockColors.TopBarSurface)
             .statusBarsPadding()
-            .padding(top = 6.dp, bottom = 10.dp)
     ) {
-        if (actions != null) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-                content = actions
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            DockText(
+                text = title,
+                style = DockTypography.LargeTitle,
+                maxLines = 1,
+                modifier = Modifier.weight(1f)
             )
-            Spacer(Modifier.height(4.dp))
-        } else {
-            Spacer(Modifier.height(12.dp))
+            if (actions != null) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = actions
+                )
+            }
         }
-        DockText(
-            text = title,
-            style = DockTypography.LargeTitle,
-            maxLines = 1
-        )
+        DockHairlineDivider()
     }
 }
 
@@ -638,19 +662,19 @@ fun DockStatusBanner(
     icon: ImageVector? = null,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(10.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
             .background(backgroundColor)
-            .border(1.dp, tint.copy(alpha = 0.20f), shape)
-            .padding(horizontal = 16.dp, vertical = 13.dp),
+            .border(1.dp, tint.copy(alpha = 0.28f), shape)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (icon != null) {
-            DockIcon(icon, tint = tint, size = 19.dp)
+            DockIcon(icon, tint = tint, size = 18.dp)
         }
         DockText(
             text = text,
@@ -686,54 +710,53 @@ fun DockConfirmDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.62f))
+                .background(Color.Black.copy(alpha = 0.68f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = onDismiss
                 )
-                .padding(horizontal = 24.dp, vertical = 32.dp),
-            contentAlignment = Alignment.BottomCenter
+                .padding(horizontal = 24.dp),
+            contentAlignment = Alignment.Center
         ) {
+            val shape = RoundedCornerShape(14.dp)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(shape)
+                    .background(DockColors.CardSurfaceElevated)
+                    .border(1.dp, DockColors.HairlineStrong, shape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
-                    ) {},
+                    ) {}
+                    .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                val shape = RoundedCornerShape(24.dp)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(shape)
-                        .background(DockColors.CardSurfaceElevated)
-                        .border(1.dp, DockColors.HairlineStrong, shape)
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                DockText(text = title, style = DockTypography.Title3)
+                DockText(text = message, style = DockTypography.Subheadline, color = DockColors.TextSecondary)
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    DockText(text = title, style = DockTypography.Title3)
-                    DockText(text = message, style = DockTypography.Subheadline, color = DockColors.TextSecondary)
-                    Spacer(Modifier.height(8.dp))
+                    DockPillButton(
+                        text = "Cancel",
+                        onClick = onDismiss,
+                        backgroundColor = DockColors.InnerSurface,
+                        contentColor = DockColors.TextPrimary,
+                        borderColor = DockColors.HairlineStrong,
+                        modifier = Modifier.weight(1f)
+                    )
                     DockPillButton(
                         text = confirmTitle,
                         onClick = onConfirm,
-                        backgroundColor = if (isDestructive) DockColors.Red else DockColors.Blue,
+                        backgroundColor = if (isDestructive) DockColors.Red else DockColors.BlueDeep,
                         contentColor = Color.White,
                         borderColor = Color.Transparent,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.weight(1f)
                     )
                 }
-                DockPillButton(
-                    text = "Cancel",
-                    onClick = onDismiss,
-                    backgroundColor = DockColors.CardSurfaceElevated,
-                    contentColor = DockColors.TextPrimary,
-                    borderColor = DockColors.HairlineStrong,
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
         }
     }
@@ -758,57 +781,71 @@ fun DockSheetDialog(
             modifier = Modifier
                 .fillMaxSize()
                 .background(DockColors.Background)
-                .statusBarsPadding()
                 .navigationBarsPadding()
                 .imePadding()
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .background(DockColors.TopBarSurface)
+                    .statusBarsPadding()
             ) {
-                if (leadingText != null && onLeading != null) {
-                    DockClickableSurface(onClick = onLeading, shape = RoundedCornerShape(12.dp)) {
-                        DockText(
-                            text = leadingText,
-                            style = DockTypography.Body.copy(fontWeight = FontWeight.Medium),
-                            color = DockColors.Blue,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-                        )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp)
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (leadingText != null && onLeading != null) {
+                        DockClickableSurface(onClick = onLeading, shape = RoundedCornerShape(8.dp)) {
+                            DockText(
+                                text = leadingText,
+                                style = DockTypography.Body.copy(fontWeight = FontWeight.Medium),
+                                color = DockColors.TextSecondary,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                            )
+                        }
+                    } else {
+                        DockClickableSurface(
+                            onClick = onDismiss,
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.size(38.dp)
+                        ) {
+                            DockIcon(
+                                Icons.Rounded.Close,
+                                contentDescription = "Close",
+                                tint = DockColors.TextPrimary,
+                                size = 20.dp,
+                                modifier = Modifier.align(Alignment.Center)
+                            )
+                        }
                     }
-                } else {
-                    DockCircleIconButton(
-                        icon = Icons.Rounded.Close,
-                        contentDescription = "Close",
-                        onClick = onDismiss,
-                        size = 36.dp
+                    Spacer(Modifier.width(10.dp))
+                    DockText(
+                        text = title,
+                        style = DockTypography.Title3,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f)
                     )
-                }
-                Spacer(Modifier.width(12.dp))
-                DockText(
-                    text = title,
-                    style = DockTypography.Headline.copy(fontSize = 17.sp),
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f)
-                )
-                if (trailingText != null && onTrailing != null) {
-                    DockClickableSurface(
-                        onClick = onTrailing,
-                        enabled = trailingEnabled,
-                        shape = RoundedCornerShape(18.dp),
-                        backgroundColor = if (trailingEnabled) DockColors.Blue else DockColors.InnerSurface
-                    ) {
-                        DockText(
-                            text = trailingText,
-                            style = DockTypography.Subheadline.copy(fontWeight = FontWeight.SemiBold),
-                            color = if (trailingEnabled) Color.White else DockColors.TextTertiary,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
-                        )
+                    if (trailingText != null && onTrailing != null) {
+                        DockClickableSurface(
+                            onClick = onTrailing,
+                            enabled = trailingEnabled,
+                            shape = RoundedCornerShape(8.dp),
+                            backgroundColor = if (trailingEnabled) DockColors.BlueDeep else DockColors.InnerSurface
+                        ) {
+                            DockText(
+                                text = trailingText,
+                                style = DockTypography.Subheadline.copy(fontWeight = FontWeight.SemiBold),
+                                color = if (trailingEnabled) Color.White else DockColors.TextTertiary,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                            )
+                        }
                     }
                 }
+                DockHairlineDivider()
             }
-            DockHairlineDivider()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -827,55 +864,78 @@ fun DockActionMenuSheet(
 ) {
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.62f))
+                .background(Color.Black.copy(alpha = 0.65f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = onDismiss
-                )
-                .padding(horizontal = 16.dp, vertical = 24.dp),
+                ),
             contentAlignment = Alignment.BottomCenter
         ) {
+            val shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(max = 540.dp)
+                    .clip(shape)
+                    .background(DockColors.CardSurfaceElevated)
+                    .border(1.dp, DockColors.HairlineStrong, shape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
-                    ) {},
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {}
+                    .navigationBarsPadding()
+                    .padding(bottom = 12.dp)
             ) {
-                val shape = RoundedCornerShape(24.dp)
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 520.dp)
-                        .clip(shape)
-                        .background(DockColors.CardSurfaceElevated)
-                        .border(1.dp, DockColors.HairlineStrong, shape)
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = 12.dp)
+                        .padding(top = 10.dp, bottom = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 4.dp)
+                            .clip(CircleShape)
+                            .background(DockColors.HairlineStrong)
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     DockText(
                         text = title,
-                        style = DockTypography.Caption.copy(fontWeight = FontWeight.SemiBold),
-                        color = DockColors.TextSecondary,
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp)
+                        style = DockTypography.Headline,
+                        modifier = Modifier.weight(1f)
                     )
-                    DockHairlineDivider()
-                    content()
+                    DockClickableSurface(
+                        onClick = onDismiss,
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        DockIcon(
+                            Icons.Rounded.Close,
+                            tint = DockColors.TextSecondary,
+                            size = 18.dp,
+                            modifier = Modifier.align(Alignment.Center)
+                        )
+                    }
                 }
-                DockPillButton(
-                    text = "Done",
-                    onClick = onDismiss,
-                    backgroundColor = DockColors.CardSurfaceElevated,
-                    borderColor = DockColors.HairlineStrong,
-                    modifier = Modifier.fillMaxWidth()
+                DockHairlineDivider()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 4.dp),
+                    content = content
                 )
             }
         }
@@ -894,18 +954,19 @@ fun DockMenuItem(
     DockClickableSurface(
         onClick = onClick,
         shape = RectangleShape,
+        backgroundColor = if (selected) DockColors.BlueTintBg else Color.Transparent,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 13.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (icon != null) {
                 DockIcon(
                     imageVector = icon,
-                    tint = if (destructive) DockColors.Red else if (selected) DockColors.Green else DockColors.TextSecondary,
+                    tint = if (destructive) DockColors.Red else if (selected) DockColors.Blue else DockColors.TextSecondary,
                     size = 19.dp
                 )
                 Spacer(Modifier.width(12.dp))
@@ -914,7 +975,7 @@ fun DockMenuItem(
                 DockText(
                     text = title,
                     style = DockTypography.Body.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
-                    color = if (destructive) DockColors.Red else DockColors.TextPrimary
+                    color = if (destructive) DockColors.Red else if (selected) DockColors.Blue else DockColors.TextPrimary
                 )
                 if (!subtitle.isNullOrBlank()) {
                     DockText(
@@ -927,9 +988,9 @@ fun DockMenuItem(
             if (selected) {
                 Box(
                     modifier = Modifier
-                        .size(8.dp)
+                        .size(7.dp)
                         .clip(CircleShape)
-                        .background(DockColors.Green)
+                        .background(DockColors.Blue)
                 )
             }
         }
