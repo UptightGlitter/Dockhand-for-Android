@@ -22,8 +22,8 @@ android {
         applicationId = "com.dockhand.mobile"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.9.1"
+        versionCode = (project.findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 1
+        versionName = (project.findProperty("appVersionName") as String?) ?: "1.9.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -31,11 +31,12 @@ android {
         }
     }
 
+    val hasReleaseKeystore = !keystoreProps.getProperty("storeFile").isNullOrBlank()
+
     signingConfigs {
-        create("release") {
-            val sf = keystoreProps.getProperty("storeFile")
-            if (!sf.isNullOrBlank()) {
-                storeFile = rootProject.file(sf)
+        if (hasReleaseKeystore) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
                 storePassword = keystoreProps.getProperty("storePassword")
                 keyAlias = keystoreProps.getProperty("keyAlias")
                 keyPassword = keystoreProps.getProperty("keyPassword")
@@ -47,7 +48,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("release")
+            if (hasReleaseKeystore) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

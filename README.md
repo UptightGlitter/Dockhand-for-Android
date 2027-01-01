@@ -17,8 +17,26 @@ Built with a custom OLED-black dark UI kit faithful to the iOS app (no Material 
 ## Build
 
 ```bash
-gradle assembleDebug
-gradle testDebugUnitTest
+./gradlew assembleDebug
+./gradlew testDebugUnitTest
 ```
 
 The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
+
+## Automated GitHub Releases
+
+Pushing any `v*` tag (for example `v1.9.1`) triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which runs unit tests, builds the APK, generates a `.sha256` checksum, and publishes a GitHub Release automatically.
+
+To publish R8-minified, release-signed APKs from GitHub Actions, add these four secrets under **Settings → Secrets and variables → Actions**:
+
+| Secret | Description |
+| --- | --- |
+| `KEYSTORE_BASE64` | Base64-encoded `dockhand-release.jks` (`base64 -w0 dockhand-release.jks`) |
+| `KEYSTORE_PASSWORD` | Keystore password |
+| `KEY_ALIAS` | Key alias (e.g. `dockhand`) |
+| `KEY_PASSWORD` | Key password |
+
+```bash
+git tag v1.9.1
+git push origin v1.9.1
+```
