@@ -224,8 +224,8 @@ class ImagesStore {
         actionMessageScope = null
         error = null
         try {
-            appModel.service(baseUrl).pruneImages(envId, danglingOnly)
-            actionMessage = if (danglingOnly) "Dangling images pruned" else "Unused images pruned"
+            val result = appModel.service(baseUrl).pruneImages(envId, danglingOnly)
+            actionMessage = result.summaryMessage(danglingOnly)
             actionMessageScope = ImageActionScope.ListScope
             appModel.requestDashboardRefresh()
             load(appModel)

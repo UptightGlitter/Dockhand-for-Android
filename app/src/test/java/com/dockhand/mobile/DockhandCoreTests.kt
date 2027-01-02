@@ -171,4 +171,40 @@ class DockhandCoreTests {
         assertEquals("plex", SelfhstIconMatcher.parseSelfhstOverride("selfhst:plex"))
         assertTrue(SelfhstIconMatcher.isCustomIconOverride("custom:container"))
     }
+
+    @Test
+    fun imagePruneResultCountingAndSummary() {
+        val tagged = listOf(
+            ImagePruneDeletedEntry(untagged = "nginx:1.25"),
+            ImagePruneDeletedEntry(untagged = "redis:7"),
+            ImagePruneDeletedEntry(untagged = "nginx@sha256:abc"),
+            ImagePruneDeletedEntry(deleted = "sha256:111"),
+            ImagePruneDeletedEntry(deleted = "sha256:222")
+        )
+        assertEquals(2, ImagePruneResult.countDeleted(tagged))
+
+        val digestOnly = listOf(
+            ImagePruneDeletedEntry(untagged = "nginx@sha256:abc"),
+            ImagePruneDeletedEntry(deleted = "sha256:111")
+        )
+        assertEquals(1, ImagePruneResult.countDeleted(digestOnly))
+
+        val danglingLayers = listOf(
+            ImagePruneDeletedEntry(deleted = "sha256:111"),
+            ImagePruneDeletedEntry(deleted = "sha256:222")
+        )
+        assertEquals(2, ImagePruneResult.countDeleted(danglingLayers))
+
+        assertEquals(
+            "No unused images to prune",
+            ImagePruneResult(0, 0L).summaryMessage(danglingOnly = false)
+        )
+        assertEquals(
+            "No dangling images to prune",
+            ImagePruneResult(0, null).summaryMessage(danglingOnly = true)
+        )
+        val summary = ImagePruneResult(3, 524_288_000L).summaryMessage(danglingOnly = false)
+        assertTrue(summary.startsWith("Pruned 3 images · "))
+        assertTrue(summary.endsWith(" freed"))
+    }
 }

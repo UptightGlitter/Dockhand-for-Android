@@ -1091,7 +1091,7 @@ class DockhandService(
         return json.decodeFromString(body)
     }
 
-    suspend fun pruneImages(environmentId: Int, danglingOnly: Boolean) {
+    suspend fun pruneImages(environmentId: Int, danglingOnly: Boolean): ImagePruneResult {
         val extra = if (danglingOnly) emptyList() else listOf("dangling" to "false")
         val (code, body) = requestJsonText(
             "/api/prune/images",
@@ -1100,10 +1100,44 @@ class DockhandService(
             extraQuery = extra
         )
         validateStatus(code, body)
-        val o = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
-        if (o?.boolVal("success") == true) return
-        val err = o?.strVal("error")
-        if (!err.isNullOrBlank()) throw DockhandServiceError.Message(err)
+        var obj = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
+        val jobId = obj?.strVal("jobId")
+        if (!jobId.isNullOrBlank()) {
+            while (true) {
+                val jobObj = fetchJobObject(jobId)
+                val status = jobObj.strVal("status") ?: "running"
+                if (status != "running") {
+                    obj = jobObj.objVal("result")
+                        ?: jobObj["lines"]?.jsonArray
+                            ?.lastOrNull { it.jsonObject.strVal("event") == "result" }
+                            ?.jsonObject?.objVal("data")
+                        ?: jobObj
+                    break
+                }
+                delay(400)
+            }
+        }
+        val err = obj?.strVal("error")
+        if (obj?.boolVal("success") == false && !err.isNullOrBlank()) {
+            throw DockhandServiceError.Message(err)
+        }
+        val resultObj = obj?.objVal("result") ?: obj
+        val deletedEntries = resultObj?.get("ImagesDeleted")
+            ?.takeIf { it !is JsonNull }
+            ?.let { runCatching { it.jsonArray }.getOrNull() }
+            ?.mapNotNull { el ->
+                val e = runCatching { el.jsonObject }.getOrNull() ?: return@mapNotNull null
+                ImagePruneDeletedEntry(
+                    untagged = e.strVal("Untagged") ?: e.strVal("untagged"),
+                    deleted = e.strVal("Deleted") ?: e.strVal("deleted")
+                )
+            }
+            .orEmpty()
+        val spaceReclaimed = resultObj?.longVal("SpaceReclaimed") ?: resultObj?.longVal("spaceReclaimed")
+        return ImagePruneResult(
+            imagesPruned = ImagePruneResult.countDeleted(deletedEntries),
+            spaceReclaimed = spaceReclaimed
+        )
     }
 
     suspend fun tagImage(imageId: String, environmentId: Int, repo: String, tag: String) {

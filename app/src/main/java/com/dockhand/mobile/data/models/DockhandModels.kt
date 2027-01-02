@@ -830,3 +830,44 @@ enum class StackAction(val rawValue: String, val endpoint: String) {
     DOWN("down", "down"),
     REDEPLOY("redeploy", "deploy")
 }
+
+data class ImagePruneDeletedEntry(
+    val untagged: String? = null,
+    val deleted: String? = null
+)
+
+data class ImagePruneResult(
+    val imagesPruned: Int,
+    val spaceReclaimed: Long?
+) {
+    fun summaryMessage(danglingOnly: Boolean): String {
+        val kind = if (danglingOnly) "dangling" else "unused"
+        val freed = spaceReclaimed?.takeIf { it >= 0L }
+        return when {
+            imagesPruned == 0 && (freed == null || freed == 0L) -> "No $kind images to prune"
+            imagesPruned > 0 && freed != null -> {
+                val noun = if (imagesPruned == 1) "image" else "images"
+                "Pruned $imagesPruned $noun · ${freed.formatBytes()} freed"
+            }
+            imagesPruned > 0 -> {
+                val noun = if (imagesPruned == 1) "image" else "images"
+                "Pruned $imagesPruned $noun"
+            }
+            else -> "Pruned $kind images · ${freed!!.formatBytes()} freed"
+        }
+    }
+
+    companion object {
+        /**
+         * Mirrors Dockhand's prunedImageCount(): counts tagged Untagged entries first,
+         * then digest Untagged entries, then Deleted layer entries.
+         */
+        fun countDeleted(entries: List<ImagePruneDeletedEntry>): Int {
+            val untagged = entries.mapNotNull { it.untagged?.takeIf { u -> u.isNotBlank() } }
+            val byTag = untagged.count { !it.contains("@sha256:") }
+            if (byTag > 0) return byTag
+            if (untagged.isNotEmpty()) return untagged.size
+            return entries.count { !it.deleted.isNullOrBlank() }
+        }
+    }
+}
