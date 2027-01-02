@@ -2,6 +2,11 @@ package com.dockhand.mobile.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -48,6 +53,8 @@ fun ContainersScreen(
     var stateFilter by remember { mutableStateOf<ContainerListFilter>(ContainerListFilter.All) }
     var searchText by remember { mutableStateOf("") }
     var showFilterMenu by remember { mutableStateOf(false) }
+    var updatesDrawerExpanded by remember { mutableStateOf(false) }
+    var updatesToConfirm by remember { mutableStateOf<List<PendingContainerUpdate>>(emptyList()) }
 
     LaunchedEffect(filterRevision) {
         stateFilter = requestedFilter
@@ -55,6 +62,16 @@ fun ContainersScreen(
 
     LaunchedEffect("${appModel.connectionLoadId}:${appModel.dashboardRefreshRevision}") {
         store.load(appModel)
+    }
+
+    val pendingList = store.sortedPendingUpdates
+
+    LaunchedEffect(store.isUpdatingBatch, pendingList.isEmpty()) {
+        if (store.isUpdatingBatch) {
+            updatesDrawerExpanded = true
+        } else if (pendingList.isEmpty()) {
+            updatesDrawerExpanded = false
+        }
     }
 
     val availableStates = remember(store.containers) {
@@ -124,6 +141,17 @@ fun ContainersScreen(
                 DockStatusBanner(it, DockColors.Red, DockColors.RedTintBg, Icons.Rounded.Warning)
             }
 
+            store.updateStatusBanner?.let { msg ->
+                if (!store.isCheckingUpdates && !store.isUpdatingBatch) {
+                    DockStatusBanner(
+                        text = msg,
+                        tint = if (pendingList.isNotEmpty()) DockColors.Blue else DockColors.Green,
+                        backgroundColor = if (pendingList.isNotEmpty()) DockColors.BlueTintBg else DockColors.GreenTintBg,
+                        icon = if (pendingList.isNotEmpty()) Icons.Rounded.ArrowCircleUp else Icons.Rounded.CheckCircle
+                    )
+                }
+            }
+
             if (stateFilter != ContainerListFilter.All) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DockClickableSurface(
@@ -180,6 +208,37 @@ fun ContainersScreen(
                 }
             }
         }
+
+        if (appModel.selectedEnvironment != null) {
+            ContainerUpdatesDockPanel(
+                appModel = appModel,
+                store = store,
+                pendingUpdates = pendingList,
+                totalContainers = store.containers.size,
+                expanded = updatesDrawerExpanded,
+                onToggleExpanded = { updatesDrawerExpanded = !updatesDrawerExpanded },
+                onCheckUpdates = { scope.launch { store.checkForUpdates(appModel) } },
+                onRequestUpdate = { batch -> updatesToConfirm = batch },
+                onOpenContainer = { update ->
+                    store.container(update.containerId, update.containerName)?.let(onSelectContainer)
+                }
+            )
+        }
+    }
+
+    if (updatesToConfirm.isNotEmpty()) {
+        val count = updatesToConfirm.size
+        DockConfirmDialog(
+            title = if (count == 1) "Update ${updatesToConfirm.first().containerName}?" else "Update $count containers?",
+            message = "Dockhand pulls the newer images and recreates the selected container${if (count == 1) "" else "s"} while preserving their configuration.",
+            confirmTitle = if (count == 1) "Update" else "Update $count",
+            onConfirm = {
+                val batch = updatesToConfirm
+                updatesToConfirm = emptyList()
+                scope.launch { store.updatePendingContainers(batch, appModel) }
+            },
+            onDismiss = { updatesToConfirm = emptyList() }
+        )
     }
 
     if (showFilterMenu) {
@@ -237,6 +296,284 @@ fun ContainersScreen(
                     showFilterMenu = false
                 }
             )
+        }
+    }
+}
+
+@Composable
+private fun ContainerUpdatesDockPanel(
+    appModel: AppModel,
+    store: ContainersStore,
+    pendingUpdates: List<PendingContainerUpdate>,
+    totalContainers: Int,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit,
+    onCheckUpdates: () -> Unit,
+    onRequestUpdate: (List<PendingContainerUpdate>) -> Unit,
+    onOpenContainer: (PendingContainerUpdate) -> Unit
+) {
+    val hasUpdates = pendingUpdates.isNotEmpty()
+    val showHeaderStrip = hasUpdates || store.isCheckingUpdates || store.isUpdatingBatch || store.lastCheckFoundNoUpdates
+    val panelShape = RoundedCornerShape(14.dp)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(DockColors.Background)
+    ) {
+        DockHairlineDivider()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .clip(panelShape)
+                .background(DockColors.CardSurfaceElevated)
+                .border(1.dp, DockColors.HairlineStrong, panelShape)
+        ) {
+            // Collapsible header bar (modeled after compact expandable step drawer)
+            if (showHeaderStrip) {
+                val headerContent: @Composable () -> Unit = {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        when {
+                            store.isCheckingUpdates || store.isUpdatingBatch -> {
+                                DockSpinner(size = 15.dp, color = DockColors.Blue)
+                            }
+                            hasUpdates -> {
+                                DockIcon(Icons.Rounded.ArrowCircleUp, tint = DockColors.Blue, size = 16.dp)
+                            }
+                            else -> {
+                                DockIcon(Icons.Rounded.CheckCircleOutline, tint = DockColors.Green, size = 16.dp)
+                            }
+                        }
+
+                        val headerLabel = when {
+                            store.isCheckingUpdates -> "Checking for updates…"
+                            store.isUpdatingBatch -> store.batchUpdateMessage.ifBlank { "Updating containers…" }
+                            hasUpdates -> "${pendingUpdates.size} update${if (pendingUpdates.size == 1) "" else "s"} available"
+                            else -> "All containers up to date"
+                        }
+
+                        DockText(
+                            text = headerLabel,
+                            style = DockTypography.Subheadline.copy(fontWeight = FontWeight.Medium),
+                            color = DockColors.TextPrimary,
+                            maxLines = 1,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        val countLabel = when {
+                            store.isCheckingUpdates && store.checkedContainersCount != null && store.checkedContainersTotal != null -> {
+                                "${store.checkedContainersCount}/${store.checkedContainersTotal}"
+                            }
+                            store.isUpdatingBatch && store.updatingContainerIds.isNotEmpty() -> {
+                                "${store.completedUpdateIds.size}/${store.updatingContainerIds.size}"
+                            }
+                            hasUpdates && totalContainers > 0 -> {
+                                "${pendingUpdates.size}/$totalContainers"
+                            }
+                            hasUpdates -> pendingUpdates.size.toString()
+                            else -> null
+                        }
+
+                        if (countLabel != null) {
+                            DockText(
+                                text = countLabel,
+                                style = DockTypography.MonoSmall,
+                                color = DockColors.TextSecondary
+                            )
+                        }
+
+                        if (hasUpdates) {
+                            DockIcon(
+                                imageVector = if (expanded) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.KeyboardArrowUp,
+                                tint = DockColors.TextSecondary,
+                                size = 19.dp
+                            )
+                        }
+                    }
+                }
+                if (hasUpdates) {
+                    DockClickableSurface(
+                        onClick = onToggleExpanded,
+                        shape = RoundedCornerShape(0.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) { headerContent() }
+                } else {
+                    headerContent()
+                }
+
+                // Live progress strip during update checks or batch updates
+                if (store.isCheckingUpdates || store.isUpdatingBatch) {
+                    val progress = when {
+                        store.isCheckingUpdates -> store.updateCheckProgress ?: 0.15f
+                        store.updatingContainerIds.isNotEmpty() -> {
+                            (store.completedUpdateIds.size.toFloat() / store.updatingContainerIds.size.toFloat()).coerceAtLeast(0.08f)
+                        }
+                        else -> 0.15f
+                    }
+                    DockProgressBar(
+                        progress = progress,
+                        tint = DockColors.Blue,
+                        height = 2.5.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                // Expandable list of containers with pending updates
+                AnimatedVisibility(
+                    visible = expanded && hasUpdates,
+                    enter = expandVertically(expandFrom = Alignment.Bottom) + fadeIn(),
+                    exit = shrinkVertically(shrinkTowards = Alignment.Bottom) + fadeOut()
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        DockHairlineDivider()
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 220.dp)
+                                .verticalScroll(rememberScrollState())
+                                .padding(vertical = 4.dp)
+                        ) {
+                            pendingUpdates.forEachIndexed { idx, update ->
+                                if (idx > 0) DockHairlineDivider(startIndent = 46.dp)
+                                val isDone = update.containerId in store.completedUpdateIds
+                                val isRunning = store.isUpdatingBatch && update.containerId in store.updatingContainerIds && !isDone
+                                DockClickableSurface(
+                                    onClick = { onOpenContainer(update) },
+                                    shape = RoundedCornerShape(0.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        when {
+                                            isDone -> {
+                                                Box(
+                                                    modifier = Modifier.size(24.dp),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    DockIcon(
+                                                        Icons.Rounded.CheckCircleOutline,
+                                                        tint = DockColors.Green,
+                                                        size = 19.dp
+                                                    )
+                                                }
+                                            }
+                                            isRunning -> {
+                                                Box(
+                                                    modifier = Modifier.size(24.dp),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    DockSpinner(size = 16.dp, color = DockColors.Blue)
+                                                }
+                                            }
+                                            else -> {
+                                                DockContainerIcon(
+                                                    image = update.currentImage,
+                                                    name = update.containerName,
+                                                    appModel = appModel,
+                                                    size = 24.dp
+                                                )
+                                            }
+                                        }
+
+                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                            DockText(
+                                                text = update.containerName,
+                                                style = DockTypography.Subheadline.copy(fontWeight = FontWeight.Medium),
+                                                color = if (isDone) DockColors.TextSecondary else DockColors.TextPrimary,
+                                                maxLines = 1
+                                            )
+                                            val tagDetail = update.newerTags.lastOrNull()?.let { "→ $it" } ?: update.currentImage
+                                            DockText(
+                                                text = tagDetail,
+                                                style = DockTypography.Caption,
+                                                color = DockColors.TextSecondary,
+                                                maxLines = 1
+                                            )
+                                        }
+
+                                        if (!isDone && !isRunning) {
+                                            DockCircleIconButton(
+                                                icon = Icons.Rounded.ArrowCircleUp,
+                                                contentDescription = "Update ${update.containerName}",
+                                                tint = DockColors.Blue,
+                                                size = 30.dp,
+                                                enabled = !store.isUpdateBusy,
+                                                onClick = { onRequestUpdate(listOf(update)) }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                DockHairlineDivider()
+            }
+
+            // Bottom action bar: single smart button (Check for updates <-> Update N containers)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (hasUpdates) {
+                    val count = pendingUpdates.size
+                    DockPillButton(
+                        text = if (store.isUpdatingBatch) {
+                            "Updating (${store.completedUpdateIds.size}/${store.updatingContainerIds.size})…"
+                        } else {
+                            "Update $count container${if (count == 1) "" else "s"}"
+                        },
+                        icon = Icons.Rounded.ArrowCircleUp,
+                        isLoading = store.isUpdatingBatch,
+                        enabled = !store.isUpdateBusy,
+                        onClick = { onRequestUpdate(pendingUpdates) },
+                        backgroundColor = DockColors.BlueDeep,
+                        contentColor = Color.White,
+                        borderColor = DockColors.Blue,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp)
+                    )
+                    DockCircleIconButton(
+                        icon = Icons.Rounded.Refresh,
+                        contentDescription = "Check for updates again",
+                        tint = DockColors.TextPrimary,
+                        size = 40.dp,
+                        enabled = !store.isUpdateBusy,
+                        onClick = onCheckUpdates
+                    )
+                } else {
+                    DockPillButton(
+                        text = if (store.isCheckingUpdates) "Checking for updates…" else "Check for updates",
+                        icon = Icons.Rounded.ArrowCircleUp,
+                        isLoading = store.isCheckingUpdates,
+                        enabled = !store.isUpdateBusy,
+                        onClick = onCheckUpdates,
+                        backgroundColor = DockColors.InnerSurface,
+                        contentColor = DockColors.TextPrimary,
+                        borderColor = DockColors.HairlineStrong,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(40.dp)
+                    )
+                }
+            }
         }
     }
 }
